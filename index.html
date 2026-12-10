@@ -211,17 +211,59 @@ select.t{padding:.5rem .6rem;border:1px solid var(--line);border-radius:4px;back
 .eggpop{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 1rem);transform:translate(-50%,-140%);z-index:90;
   display:flex;gap:.8rem;align-items:center;max-width:min(440px,calc(100vw - 2rem));background:var(--panel);border:1px solid var(--gold);
   border-radius:10px;padding:.8rem 1.1rem;box-shadow:0 20px 50px -15px rgba(0,0,0,.85);transition:transform .45s cubic-bezier(.2,.9,.3,1.2);cursor:pointer}
+.eggpop:not(.on){visibility:hidden;transition:transform .45s,visibility 0s .45s}
 .eggpop.on{transform:translate(-50%,0)}
 .eggpop .e{font-size:2rem;line-height:1}
 .eggpop b{display:block;font:700 1.15rem/1.2 "Bodoni Moda",serif;color:var(--gold-hi)}
 .eggpop span{color:var(--muted);font-size:.95rem}
-.goldwash{position:fixed;inset:0;z-index:80;pointer-events:none;opacity:0;transition:opacity .8s;
+.goldwash{position:fixed;inset:0;z-index:80;pointer-events:none;display:none}
+.goldwash.on{display:block;animation:goldIn .8s ease-out both,sheen 2.2s linear infinite;
   -webkit-backdrop-filter:sepia(1) saturate(3.2) hue-rotate(-8deg) brightness(1.12);backdrop-filter:sepia(1) saturate(3.2) hue-rotate(-8deg) brightness(1.12);
-  background:linear-gradient(110deg,transparent 30%,rgba(255,236,170,.22) 45%,transparent 60%);background-size:250% 100%;animation:sheen 2.2s linear infinite}
-.goldwash.on{opacity:1}
+  background:linear-gradient(110deg,transparent 30%,rgba(255,236,170,.22) 45%,transparent 60%);background-size:250% 100%}
+@keyframes goldIn{from{opacity:0}to{opacity:1}}
 @keyframes sheen{from{background-position:120% 0}to{background-position:-120% 0}}
 .flyhead{position:fixed;z-index:85;pointer-events:none;will-change:transform}
-@media (prefers-reduced-motion:reduce){.eggpop{transition:none}.goldwash{animation:none}}
+@media (prefers-reduced-motion:reduce){.eggpop{transition:none}.goldwash.on{animation:none}}
+
+/* Hidden Geoff */
+footer.foot{position:relative}
+.hidden-geoff{position:absolute;right:6px;bottom:4px;height:30px;width:auto;opacity:.13;filter:grayscale(.6) brightness(.8);transform:rotate(-14deg);
+  cursor:default;transition:opacity .4s,transform .4s;border:0;background:none;padding:0}
+.hidden-geoff img{height:30px;width:auto;display:block}
+.hidden-geoff:hover{opacity:.45;transform:rotate(-4deg) scale(1.1)}
+.hidden-geoff:focus-visible{opacity:1}
+.prize .steps{color:var(--muted);text-align:left;margin:0 0 1.3rem;padding-left:1.2rem}
+.prize .steps li{margin:.25rem 0}
+.prize .fine{font-size:.8rem;color:var(--muted);opacity:.8;margin:-.6rem 0 1.2rem}
+
+/* Quiz */
+.qz-head h1{font:900 clamp(2.4rem,6vw,3.6rem)/1 "Bodoni Moda",serif;margin:2.5rem 0 .6rem;background:var(--plate);-webkit-background-clip:text;background-clip:text;color:transparent}
+.qz-head p{color:var(--muted);max-width:56ch;margin:0 0 1.5rem}
+.qz-rules{margin:0 0 1rem;padding-left:1.2rem;color:var(--muted)}
+.qz-rules li{margin:.35rem 0}
+.qz-intro input{max-width:420px}
+.qz-q{max-width:680px;margin:2.5rem auto 0}
+.qz-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:.5rem}
+.qz-n{color:var(--muted);font-weight:500}
+.qz-secs{font:900 2.4rem/1 "Bodoni Moda",serif;color:var(--gold);font-variant-numeric:tabular-nums}
+.qz-secs.low{color:var(--danger);animation:drum .12s linear infinite alternate}
+.qz-bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.qz-bar i{display:block;height:100%;background:var(--plate);transform-origin:left;transition:transform .1s linear}
+.qz-text{font:700 clamp(1.7rem,4.5vw,2.6rem)/1.15 "Bodoni Moda",serif;margin:1.6rem 0 1.4rem}
+.qz-row input{flex:1;min-width:200px;font-size:1.2rem;padding:.8rem .9rem}
+.qz-fb{margin-top:1.2rem;padding:1rem 1.1rem;border-radius:6px;border:1px solid var(--line);background:var(--panel);animation:pop .35s cubic-bezier(.2,.8,.2,1)}
+.qz-fb b{display:block;font-size:1.1rem}
+.qz-fb span{color:var(--muted)}
+.qz-fb.ok b{color:#7fd18f}
+.qz-fb.no b{color:var(--danger)}
+.qz-sub{font:700 1.6rem/1.2 "Bodoni Moda",serif;margin:1.5rem 0 .6rem}
+.qz-mine{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.qz-mine li{display:flex;justify-content:space-between;gap:1rem;padding:.6rem 0;border-bottom:1px solid var(--line)}
+.qz-mine .qq{color:var(--muted)}
+.qz-mine b{text-align:right;white-space:nowrap}
+.qz-mine b.no{color:var(--danger)}
+@media (max-width:600px){.qz-mine li{flex-direction:column;gap:.2rem}.qz-mine b{text-align:left}}
+@media (prefers-reduced-motion:reduce){.qz-secs.low,.qz-fb{animation:none}}
 
 /* Host */
 .host h1{font:700 2.4rem/1.1 "Bodoni Moda",serif;margin:2.5rem 0 .4rem}
@@ -255,6 +297,7 @@ th{font-weight:600}
   <a class="wordmark" href="#vote">The Geoffies</a>
   <nav>
     <a href="#vote" data-v="vote">Vote</a>
+    <a href="#quiz" data-v="quiz" hidden>Coreen</a>
     <a href="#winners" data-v="winners">Winners</a>
     <a href="#host" data-v="host" hidden>Host</a>
   </nav>
@@ -291,9 +334,10 @@ th{font-weight:600}
     <div class="envelopes" id="envelopes"></div>
   </section>
 
+  <section class="view" id="v-quiz" hidden></section>
   <section class="view host" id="v-host" hidden></section>
 </main>
-<footer class="foot"><a href="#host" id="hostLink">Host sign-in</a></footer>
+<footer class="foot"><a href="#host" id="hostLink">Host sign-in</a><button type="button" class="hidden-geoff" id="hiddenGeoff" aria-label="A tiny trophy"><img id="hiddenGeoffImg" alt=""></button></footer>
 <div class="show" id="show" hidden role="dialog" aria-modal="true" aria-label="Winners presentation"></div>
 <div class="thanks" id="thanks" hidden role="dialog" aria-modal="true" aria-labelledby="thanksTitle"></div>
 <canvas id="confetti" aria-hidden="true"></canvas>
@@ -324,7 +368,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
 
 (function(){
   "use strict";
-  var CONFIG_PATH = "awards/main", RESULTS_PATH = "host/results", MERGES_PATH = "host/merges";
+  var CONFIG_PATH = "awards/main", RESULTS_PATH = "host/results", MERGES_PATH = "host/merges", QUIZ_RES_PATH = "host/quiz", QUIZ_ACCEPT_PATH = "host/quizAccept";
   var state = { db:null, auth:null, uid:null, isHost:false, canVote:true, notSetUp:false, authError:false,
     config:null, configLoaded:false, ballot:{}, savedBallot:null, results:null, merges:{}, justRevealed:null, drum:null, letters:null, presenting:false, pIndex:0, pJust:false };
 
@@ -358,6 +402,15 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     var m = (state.merges || {})[cid] || {}, n = name, i = 0;
     while (m[normName(n)] && i < 10){ n = m[normName(n)]; i++; }
     return n;
+  }
+  function stageCats(){
+    var l = cats().slice();
+    if (quizState() !== "off") l.push({id:"__quiz", name:"The Coreen Champion", nominees:[]});
+    return l;
+  }
+  function resFor(id){
+    if (id === "__quiz") return state.quizRes ? {winners: state.quizRes.winners} : null;
+    return state.results && state.results.byCat && state.results.byCat[id];
   }
   function cfgTime(k){ var v = state.config && state.config[k]; return (typeof v === "number" && v > 0) ? v : null; }
   function isOpen(){
@@ -398,10 +451,13 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
   function uidGen(){ return "c" + Math.random().toString(36).slice(2, 9); }
 
   /* ---------- Routing ---------- */
-  var VIEWS = ["vote", "winners", "host"];
+  var VIEWS = ["vote", "quiz", "winners", "host"];
   function route(){
     var v = (location.hash || "").replace("#", "");
     if (VIEWS.indexOf(v) < 0) v = "vote";
+    var quizOn = quizState() !== "off";
+    document.querySelector('nav a[data-v="quiz"]').hidden = !quizOn;
+    if (v === "quiz" && !quizOn && !state.isHost && state.configLoaded) v = "vote";
     document.querySelector('nav a[data-v="host"]').hidden = !state.isHost;
     document.getElementById("hostLink").hidden = state.isHost;
     VIEWS.forEach(function(name){
@@ -414,7 +470,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
   window.addEventListener("hashchange", route);
 
   /* ---------- Rendering ---------- */
-  function render(){ renderStatus(); renderBallot(); renderWinners(); renderHost(); renderShow(); }
+  function render(){ renderStatus(); renderBallot(); renderQuiz(); renderWinners(); renderHost(); renderShow(); }
 
   function renderStatus(){
     var dot = document.getElementById("statusDot"), txt = document.getElementById("statusText");
@@ -637,7 +693,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
 
   function renderWinners(){
     var box = document.getElementById("envelopes"); box.textContent = "";
-    var list = cats(), revealed = (state.config && state.config.revealed) || {};
+    var list = stageCats(), revealed = (state.config && state.config.revealed) || {};
     if (!state.configLoaded) return;
     if (!list.length){ box.appendChild(el("p", {class:"note", text:"No categories yet."})); return; }
     list.forEach(function(c){
@@ -653,7 +709,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       }
       if (state.isHost){
         var row = el("div", {class:"hostrow"});
-        var res = state.results && state.results.byCat && state.results.byCat[c.id];
+        var res = resFor(c.id);
         if (!r){
           row.appendChild(el("button", {class:"btn small", type:"button", disabled: !res,
             on:{click:function(){ reveal(c.id); }}, text:"Open the envelope"}));
@@ -672,14 +728,16 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
   }
 
   function reveal(catId){
-    var res = state.results.byCat[catId];
+    var res = resFor(catId); if (!res) return;
     var cfg = clone(state.config); cfg.revealed = cfg.revealed || {};
-    cfg.revealed[catId] = res.winners.length ? res.winners : ["No votes"];
+    cfg.revealed[catId] = res.winners.length ? res.winners : [catId === "__quiz" ? "Nobody played" : "No votes"];
+    if (catId === "__quiz" && state.quizRes) cfg.quizBoard = state.quizRes.board.slice(0, 10).map(function(r){ return {name:r.name, total:r.total}; });
     state.justRevealed = catId;
     saveConfig(cfg);
   }
   function unreveal(catId){
     var cfg = clone(state.config); if (cfg.revealed) delete cfg.revealed[catId];
+    if (catId === "__quiz") delete cfg.quizBoard;
     saveConfig(cfg);
   }
 
@@ -743,7 +801,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     render();
     startRevealSequence._t1 = setTimeout(function(){
       state.drum = null; state.letters = catId; state.justRevealed = catId;
-      if (state.presenting && cats()[state.pIndex] && cats()[state.pIndex].id === catId) state.pJust = true;
+      if (state.presenting && stageCats()[state.pIndex] && stageCats()[state.pIndex].id === catId) state.pJust = true;
       render();
       var names = ((state.config && state.config.revealed) || {})[catId] || [""];
       var longest = Math.max.apply(null, names.map(function(n){ return Array.from(n).length; }));
@@ -875,6 +933,56 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     clearTimeout(goldMode._t); goldMode._t = setTimeout(function(){ w.classList.remove("on"); }, 10000);
   }
 
+  // Hidden Geoff in the footer
+  document.getElementById("hiddenGeoffImg").src = GEOFF_SRC;
+  document.getElementById("hiddenGeoff").addEventListener("click", function(){
+    var found = false; try { found = localStorage.getItem("geoffies-found") === "1"; } catch(e){}
+    var box = document.getElementById("thanks"); box.textContent = "";
+    var close = function(){ box.hidden = true; document.removeEventListener("keydown", esc); };
+    var esc = function(e){ if (e.key === "Escape") close(); };
+    var card = el("div", {class:"card prize"});
+    function stepOne(){
+      card.textContent = "";
+      card.appendChild(el("img", {src: GEOFF_SRC, alt:"", style:"width:90px;aspect-ratio:auto;border-radius:0;box-shadow:none;object-fit:contain"}));
+      if (found){
+        card.appendChild(el("h2", {id:"thanksTitle", text:"You again?"}));
+        card.appendChild(el("p", {text:"You've already found me. Your prize has already been not sent. Please stop poking the trophy."}));
+        card.appendChild(el("div", {class:"row"}, [el("button", {class:"btn", type:"button", on:{click:close}, text:"Sorry, Geoff"})]));
+        return;
+      }
+      card.appendChild(el("h2", {id:"thanksTitle", text:"You found the hidden Geoff!"}));
+      card.appendChild(el("p", {text:"Only the most observant members of the agency ever find me. Your eye for detail has been noted."}));
+      var claim = el("button", {class:"btn", type:"button", on:{click:stepTwo}, text:"Claim your prize"});
+      card.appendChild(el("div", {class:"row"}, [claim]));
+      setTimeout(function(){ claim.focus(); }, 0);
+    }
+    function stepTwo(){
+      card.textContent = "";
+      card.appendChild(el("h2", {id:"thanksTitle", text:"Processing your prize…"}));
+      var p = el("p", {text:"Contacting the prize department"}); card.appendChild(p);
+      var dots = 0, iv = setInterval(function(){ dots = (dots + 1) % 4; p.textContent = "Contacting the prize department" + ".".repeat(dots); }, 350);
+      setTimeout(function(){
+        clearInterval(iv);
+        try { localStorage.setItem("geoffies-found", "1"); } catch(e){} found = true;
+        card.textContent = "";
+        card.appendChild(el("h2", {id:"thanksTitle", text:"Your prize is…"}));
+        card.appendChild(el("p", {style:"font:900 1.6rem/1.2 'Bodoni Moda',serif;color:var(--gold-hi);margin:.2rem 0 1rem", text:"Absolutely nothing."}));
+        card.appendChild(el("ol", {class:"steps"}, [
+          el("li", {text:"Bragging rights (non-transferable)"}),
+          el("li", {text:"The quiet satisfaction of knowing"}),
+          el("li", {text:"A firm, imaginary handshake from Geoff"})
+        ]));
+        card.appendChild(el("p", {class:"fine", text:"Prize cannot be exchanged for cash, holidays or a longer lunch. Tell no one where I am."}));
+        card.appendChild(el("div", {class:"row"}, [el("button", {class:"btn", type:"button", on:{click:close}, text:"Worth it"})]));
+        geoffRain(40); playCrash();
+      }, 2200);
+    }
+    box.appendChild(card); stepOne();
+    box.onclick = function(e){ if (e.target === box) close(); };
+    document.addEventListener("keydown", esc);
+    box.hidden = false; unlockAudio(); popSound();
+  });
+
   // 3. Long names: "This isn't a cover letter"
   document.addEventListener("focusout", function(e){
     var t = e.target;
@@ -916,10 +1024,264 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     list.slice(0, 2).forEach(function(x){ eggPop(x[0], x[1], x[2]); });
   }
 
+
+  /* ---------- Pointless quiz ---------- */
+  var QUIZ = [
+    {q:"Name any colour in the Google logo.", a:[["Blue"],["Red"],["Yellow"],["Green"]]},
+    {q:"Name any app or platform owned by Meta.", a:[["Facebook","fb"],["Instagram","insta","ig"],["WhatsApp"],["Messenger","facebook messenger"],["Threads"],["Meta Quest","oculus","quest","oculus quest"],["Meta AI"],["Horizon Worlds","horizon"],["Workplace","workplace from meta"],["Edits"],["Boomerang"],["Layout"],["Hyperlapse"]]},
+    {q:"Name any app in Adobe Creative Cloud.", strip:["adobe"], a:[["Photoshop","ps"],["Illustrator"],["InDesign"],["Premiere Pro","premiere"],["After Effects","ae"],["Lightroom","lightroom classic"],["Acrobat","acrobat pro","acrobat reader"],["XD"],["Audition"],["Animate","flash"],["Dreamweaver"],["Bridge"],["Media Encoder"],["InCopy"],["Character Animator"],["Dimension"],["Fresco"],["Express","spark"],["Firefly"],["Substance 3D","substance","substance painter","substance 3d painter"],["Aero"],["Premiere Rush","rush"],["Frame.io","frameio"]]},
+    {q:"Name any typeface (font).", a:[["Helvetica","helvetica neue"],["Arial"],["Times New Roman","times"],["Comic Sans","comic sans ms"],["Futura"],["Garamond","eb garamond"],["Gill Sans"],["Gotham"],["Calibri"],["Cambria"],["Verdana"],["Georgia"],["Baskerville"],["Bodoni"],["Didot"],["Univers"],["Frutiger"],["Avenir","avenir next"],["Proxima Nova"],["Roboto"],["Open Sans"],["Montserrat"],["Courier","courier new"],["Papyrus"],["Impact"],["Rockwell"],["Clarendon"],["Caslon"],["Palatino"],["Akzidenz-Grotesk","akzidenz"],["Franklin Gothic"],["Trajan"],["Lato"],["Inter"],["Poppins"],["San Francisco","sf pro"],["Segoe UI","segoe"],["Tahoma"],["Trebuchet","trebuchet ms"],["Century Gothic"],["Brush Script"],["Cooper Black","cooper"],["Optima"],["Avant Garde","itc avant garde"],["DIN"],["Eurostile"],["Bebas Neue","bebas"],["Playfair Display","playfair"],["Lobster"],["Wingdings"],["Perpetua"],["Copperplate"],["Myriad","myriad pro"],["Minion","minion pro"],["Neue Haas Grotesk"],["Circular"],["Gilroy"],["Raleway"],["Source Sans","source sans pro"],["Noto Sans","noto"],["Ubuntu"],["Consolas"],["Menlo"],["Monaco"],["Lucida","lucida grande","lucida sans"],["Bookman"],["Hoefler Text"],["Mrs Eaves"],["Fira Sans","fira"],["IBM Plex","plex"],["Space Grotesk"],["DM Sans"],["Nunito"],["Merriweather"],["Oswald"],["Quicksand"],["Work Sans"],["Barlow"],["Manrope"],["Satoshi"],["Graphik"],["GT America"],["Bembo"],["Sabon"],["Tiempos"],["Canela"],["Recoleta"],["Marker Felt"],["Jost"],["Arial Black"],["Calibri Light"]]},
+    {q:"Name any brand mascot.", a:[["Colonel Sanders","colonel","the colonel","kfc colonel","colonel harland sanders"],["Ronald McDonald","ronald"],["Tony the Tiger","tony","frosties tiger"],["Michelin Man","bibendum"],["Mr Tayto","mister tayto","tayto man"],["Aleksandr the Meerkat","meerkat","aleksandr","aleksandr orlov","compare the meerkat","compare the market meerkat"],["Duracell Bunny"],["Energizer Bunny"],["Pillsbury Doughboy","doughboy","poppin fresh"],["Jolly Green Giant","green giant"],["Mr Peanut"],["M&M's characters","red m&m","yellow m&m","m&ms","mms","red mm"],["Snap, Crackle and Pop","snap crackle pop","snap crackle and pop"],["Honey Monster"],["Captain Birdseye","captain birds eye"],["Andrex Puppy"],["Churchill the dog","churchill","churchill dog","churchill insurance dog"],["PG Tips Monkey","pg tips monkey","monkey from pg tips"],["Geico Gecko","gecko"],["Aflac Duck"],["Chester Cheetah"],["Coco the Monkey","coco"],["Cornelius the Rooster","cornelius","kelloggs rooster"],["The Burger King","the king","burger king king"],["Wendy","wendys girl"],["Mr Muscle"],["Mr Clean","mr proper"],["Bertie Bassett"],["Quicky the Nesquik Bunny","quicky","nesquik bunny"],["Milkybar Kid"],["Jack (Jack in the Box)","jack in the box"],["Starbucks Siren","starbucks mermaid","siren"],["Kool-Aid Man","koolaid man"],["Bisto Kids"],["Tetley Tea Folk"],["Hamburglar"],["Grimace"],["Elsie the Cow","elsie"],["Charlie the Tuna"],["Toucan Sam"],["Guinness Toucan","guinness toucan","toucan"],["Trix Rabbit"],["Lucky the Leprechaun","lucky"],["Gio Compario","go compare man","go compare tenor"],["Kevin the Carrot","kevin"],["Nipper","hmv dog"],["Freddo","freddo frog"],["Cadbury Gorilla"],["Mr Whippy"],["Sonic the Hedgehog","sonic"],["Duolingo Owl","duo","duolingo owl","duo the owl"],["Mr Monopoly","rich uncle pennybags"],["Smokey Bear"]]},
+    {q:"Name a car (or truck) brand whose logo features an animal.", a:[["Ferrari"],["Porsche"],["Lamborghini","lambo"],["Jaguar"],["Peugeot"],["Alfa Romeo"],["Abarth"],["Dodge"],["Ram","ram trucks"],["Holden"],["Proton"],["Saab"],["Vauxhall"],["Scania"],["Shelby"],["Mack","mack trucks"]]},
+    {q:"Name any drink brand owned by The Coca-Cola Company, apart from Coca-Cola itself.", a:[["Fanta"],["Sprite","sprite zero"],["Diet Coke"],["Coke Zero","coca cola zero","coca cola zero sugar","coke zero sugar"],["Dasani"],["Powerade"],["Minute Maid"],["Smartwater"],["Costa Coffee","costa"],["Fuze Tea","fuze"],["Innocent","innocent smoothies"],["Vitaminwater","glaceau","glaceau vitaminwater"],["Lilt"],["Appletiser"],["Honest Tea","honest"],["Topo Chico"],["Fresca"],["Mello Yello"],["Barq's","barqs"],["Kinley"],["Thums Up"],["Georgia Coffee"],["Simply","simply orange"],["BodyArmor","body armor"],["Aquarius"],["Ciel"],["Del Valle"],["Inca Kola"],["Tab"],["Five Alive"],["Oasis"],["Chaudfontaine"],["Bonaqua"],["Fairlife"]]},
+    {q:"Name any of the world's big advertising holding groups.", a:[["WPP"],["Omnicom"],["Publicis","publicis groupe"],["Interpublic","ipg","interpublic group"],["Dentsu"],["Havas"],["Stagwell"],["S4 Capital","s4"],["Hakuhodo"],["Cheil","cheil worldwide"],["MDC Partners","mdc"]]}
+  ];
+
+  var QUIZ_SECS = 30, QUIZ_ID = "__quiz", QUIZ_NAME = "The Coreen Champion";
+  function quizState(){ return (state.config && state.config.quizState) || "off"; }
+  function qNorm(s, strip){
+    var t = String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/&/g, "and");
+    (strip || []).forEach(function(w){ t = t.replace(new RegExp("\\b" + w + "\\b", "g"), ""); });
+    return t.replace(/^\s*the\s+/, "").replace(/[^a-z0-9]/g, "");
+  }
+  function lev(a, b){   // edit distance, counting a swapped pair of letters as one edit
+    if (Math.abs(a.length - b.length) > 2) return 9;
+    var d = [], i, j;
+    for (i = 0; i <= a.length; i++){ d[i] = [i]; }
+    for (j = 0; j <= b.length; j++) d[0][j] = j;
+    for (i = 1; i <= a.length; i++) for (j = 1; j <= b.length; j++){
+      var c = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+    return d[a.length][b.length];
+  }
+  // Returns the canonical answer name, or null if it isn't on the list
+  function quizMatch(qi, raw){
+    var Q = QUIZ[qi], n = qNorm(raw, Q.strip); if (!n) return null;
+    var best = null, bestD = 9;
+    Q.a.forEach(function(ans){
+      ans.forEach(function(alias){
+        var m = qNorm(alias, Q.strip); if (!m) return;
+        var d = n === m ? 0 : lev(n, m), allow = m.length >= 9 ? 2 : (m.length >= 5 ? 1 : 0);
+        if (d <= allow && d < bestD){ best = ans[0]; bestD = d; }
+      });
+    });
+    return best;
+  }
+
+  // ----- Player side -----
+  var qp = null;   // the game in progress on this device
+  function renderQuiz(){
+    var box = document.getElementById("v-quiz"); if (!box || box.hidden || qp) return;
+    box.textContent = "";
+    var st = quizState(), mine = state.quizMine;
+    var head = el("div", {class:"qz-head"}, [el("h1", {text:"Coreen"}),
+      el("p", {text:"Eight questions about advertising. Give a right answer that you think nobody else in the office will. The more obscure, the better. Nobody else said it? That's a Coreen."})]);
+    box.appendChild(head);
+    if (!state.configLoaded || !state.db){ box.appendChild(el("p", {class:"note", text: state.loadFailed ? "Coreen couldn't reach its server." : "Loading…"})); return; }
+    if (mine) return renderQuizDone(box, mine);
+    if (st === "off" || st === "closed"){
+      box.appendChild(el("p", {class:"note", text: st === "closed" ? "Coreen is closed. The Coreen Champion will be crowned on the night." : "Coreen isn't open yet. Check back soon."}));
+      renderQuizBoard(box); return;
+    }
+    if (state.quizMine === undefined){ box.appendChild(el("p", {class:"note", text:"Loading…"})); return; }
+    var rules = el("ol", {class:"qz-rules"}, [
+      el("li", {text:"You get one go. No restarts, no second chances."}),
+      el("li", {text:"You have " + QUIZ_SECS + " seconds per question. When the timer runs out, whatever you've typed is locked in."}),
+      el("li", {text:"Each right answer scores the percentage of other players who gave the same answer. Nobody else said it? That's a Coreen: 0 points."}),
+      el("li", {text:"Wrong or blank answers score 100. Lowest total wins."})
+    ]);
+    var nameIn = el("input", {class:"t", id:"quizName", maxlength:"60", autocomplete:"name", placeholder:"Your full name", value: state.voterName || "",
+      list: people().length ? "peopleList" : null});
+    var err = el("p", {class:"err", role:"alert", style:"color:var(--danger);min-height:1.4em;margin:.4rem 0"});
+    var go = el("button", {class:"btn", type:"button", text:"Play Coreen", on:{click:function(){
+      var n = nameIn.value.replace(/\s+/g, " ").trim();
+      if (n.length < 2){ err.textContent = "Add your name to play."; nameIn.focus(); return; }
+      state.voterName = n; try { localStorage.setItem("geoffies-voter", n); } catch(e){}
+      go.disabled = true; go.textContent = "Starting…"; startQuiz(n).catch(function(){ go.disabled = false; go.textContent = "Play Coreen";
+        err.textContent = "Couldn't start Coreen. It may have closed, or you've already played. Refresh and try again."; });
+    }}});
+    box.appendChild(el("div", {class:"panel qz-intro"}, [rules,
+      el("label", {class:"f", for:"quizName", text:"Your name"}), nameIn, err, go]));
+  }
+  function startQuiz(name){
+    var doc = {name:name, startedAt: Date.now(), done:false, answers:[]};
+    return state.db.doc("quiz/" + state.uid).set(doc).then(function(){
+      qp = {i:0, answers:[], name:name, doc:doc}; showQuestion();
+    });
+  }
+  function showQuestion(){
+    var box = document.getElementById("v-quiz"), i = qp.i, Q = QUIZ[i];
+    box.textContent = ""; window.scrollTo(0, 0);
+    var bar = el("div", {class:"qz-bar"}, [el("i", {id:"qzFill"})]);
+    var secs = el("b", {class:"qz-secs", id:"qzSecs", text:String(QUIZ_SECS)});
+    var inp = el("input", {class:"t qz-input", id:"qzIn", maxlength:"60", autocomplete:"off", spellcheck:"false", placeholder:"Type your answer"});
+    var lock = el("button", {class:"btn", type:"submit", text:"Lock it in"});
+    var form = el("form", {class:"qz-q", on:{submit:function(e){ e.preventDefault(); answer(); }}}, [
+      el("div", {class:"qz-top"}, [el("span", {class:"qz-n", text:"Question " + (i + 1) + " of " + QUIZ.length}), secs]),
+      bar, el("h2", {class:"qz-text", text:Q.q}),
+      el("label", {class:"f", for:"qzIn", text:"Your answer"}), el("div", {class:"row qz-row"}, [inp, lock])
+    ]);
+    box.appendChild(form); setTimeout(function(){ inp.focus(); }, 30);
+    var t0 = Date.now(), ended = false;
+    qp.tick = setInterval(function(){
+      var left = Math.max(0, QUIZ_SECS - (Date.now() - t0) / 1000);
+      secs.textContent = String(Math.ceil(left)); secs.classList.toggle("low", left <= 5);
+      document.getElementById("qzFill").style.transform = "scaleX(" + (left / QUIZ_SECS) + ")";
+      if (left <= 0) answer(true);
+    }, 100);
+    function answer(timedOut){
+      if (ended) return; ended = true; clearInterval(qp.tick);
+      var raw = inp.value.replace(/\s+/g, " ").trim(), canon = quizMatch(i, raw);
+      qp.answers.push({raw: raw, canon: canon, ms: Date.now() - t0});
+      var last = qp.answers.length === QUIZ.length;
+      state.db.doc("quiz/" + state.uid).set({name: qp.name, startedAt: qp.doc.startedAt, done: last, answers: qp.answers}).catch(function(){});
+      inp.disabled = true; lock.disabled = true;
+      var fb = canon
+        ? el("div", {class:"qz-fb ok"}, [el("b", {text:"✓ " + canon + " is a valid answer."}), el("span", {text:"Is it a Coreen? You'll find out on the night."})])
+        : el("div", {class:"qz-fb no"}, [el("b", {text: raw ? "✗ “" + raw + "” isn't on our list." : (timedOut ? "⏰ Time's up!" : "✗ No answer.")}),
+            el("span", {text: raw ? "That's 100 points, unless the host decides to allow it." : "That's 100 points."})]);
+      form.appendChild(fb);
+      setTimeout(function(){
+        if (last){ state.quizMine = {name: qp.name, startedAt: qp.doc.startedAt, done:true, answers: qp.answers}; qp = null; renderQuiz(); geoffRain(30); }
+        else { qp.i++; showQuestion(); }
+      }, 1800);
+    }
+  }
+  function renderQuizDone(box, mine){
+    var ans = mine.answers || [];
+    if (!mine.done && quizState() === "open" && state.quizMine && !qp){
+      // left mid-game: lock it in as it stands
+      state.db.doc("quiz/" + state.uid).set({name: mine.name, startedAt: mine.startedAt || Date.now(), done:true, answers: ans}).catch(function(){});
+      mine.done = true;
+      box.appendChild(el("p", {class:"note", text:"You left part-way through, so the questions you missed count as 100 points. One go only, remember."}));
+    }
+    var board = (state.config && state.config.quizBoard) || null;
+    box.appendChild(el("h2", {class:"qz-sub", text: board ? "Your answers" : "Your answers are locked in"}));
+    if (!board) box.appendChild(el("p", {class:"hint", style:"margin:-.4rem 0 1rem", text:"Scores are revealed on the night, when we find out who got a Coreen."}));
+    var ul = el("ol", {class:"qz-mine"});
+    QUIZ.forEach(function(Q, i){
+      var a = ans[i];
+      ul.appendChild(el("li", null, [el("span", {class:"qq", text:Q.q}),
+        el("b", {class: a && a.canon ? "ok" : "no", text: a ? (a.raw || "(no answer)") + (a.canon ? "" : "  ✗") : "(not answered)  ✗"})]));
+    });
+    box.appendChild(ul);
+    renderQuizBoard(box);
+  }
+  function renderQuizBoard(box){
+    var board = state.config && state.config.quizBoard; if (!board || !board.length) return;
+    var t = el("tbody");
+    board.forEach(function(r, i){ t.appendChild(el("tr", null, [el("td", {text:String(i + 1)}), el("th", {text:r.name}), el("td", {text: r.total + " pts"})])); });
+    box.appendChild(el("div", {class:"panel", style:"margin-top:1.5rem"}, [el("h2", {text:"Leaderboard"}),
+      el("p", {class:"hint", style:"margin:0 0 .6rem", text:"Lowest score wins."}), el("div", {class:"tbl-wrap"}, [el("table", null, [t])])]));
+  }
+
+  // ----- Host side -----
+  function quizHostPanel(){
+    var st = quizState(), qr = state.quizRes;
+    var p = el("div", {class:"panel"}, [el("h2", {text:"Coreen"}),
+      el("p", {class:"hint", style:"margin:0 0 .8rem", text:"Off hides the Coreen tab. Open lets people play once each. Closed keeps the tab and the Winners envelope, but stops new plays."})]);
+    var seg = el("div", {class:"row"});
+    [["off","Off"],["open","Open"],["closed","Closed"]].forEach(function(o){
+      seg.appendChild(el("button", {class: st === o[0] ? "btn small" : "btn ghost small", type:"button", "aria-pressed": st === o[0] ? "true" : "false", text:o[1],
+        on:{click:function(){ var cfg = clone(state.config || {}); cfg.quizState = o[0]; saveConfig(cfg, "Coreen is " + o[1].toLowerCase() + "."); }}}));
+    });
+    p.appendChild(seg);
+    p.appendChild(el("div", {class:"row", style:"margin-top:1rem"}, [
+      el("button", {class:"btn", type:"button", text:"Score Coreen", on:{click:function(){ scoreQuiz(); }}})
+    ]));
+    if (qr){
+      p.appendChild(el("p", {style:"margin:1rem 0 .4rem"}, [el("span", {class:"big", text:String(qr.players)}), (qr.players === 1 ? " player" : " players") + " scored, " + new Date(qr.at).toLocaleString()]));
+      var tb = el("tbody");
+      qr.board.forEach(function(r, i){
+        tb.appendChild(el("tr", null, [el("td", {text:String(i + 1)}), el("th", {text:r.name}), el("td", {text:r.total + " pts"}),
+          el("td", {class:"hint", text: r.per.join(" · ")})]));
+      });
+      p.appendChild(el("div", {class:"tbl-wrap"}, [el("table", null, [tb])]));
+      var un = qr.unlisted || {}, keys = Object.keys(un);
+      if (keys.length){
+        p.appendChild(el("h3", {style:"font:700 1.1rem/1.2 'Bodoni Moda',serif;margin:1.3rem 0 .3rem", text:"Answers not on the list"}));
+        p.appendChild(el("p", {class:"hint", style:"margin:0 0 .6rem", text:"These scored 100. If one is actually right, press Allow and it'll be rescored."}));
+        keys.forEach(function(qi){
+          var blk = el("div", {class:"mcat"}, [el("h3", {text:"Q" + (+qi + 1) + ". " + QUIZ[qi].q})]);
+          Object.keys(un[qi]).forEach(function(raw){
+            blk.appendChild(el("div", {class:"mrow"}, [el("span", {class:"n", text:raw}), el("span", {class:"c", text: un[qi][raw] + (un[qi][raw] === 1 ? " player" : " players")}),
+              el("button", {class:"btn ghost small", type:"button", text:"Allow", on:{click:function(){ allowQuiz(qi, raw); }}})]));
+          });
+          p.appendChild(blk);
+        });
+      }
+      var acc = state.quizAccept || {}, ak = Object.keys(acc).filter(function(k){ return Object.keys(acc[k]).length; });
+      if (ak.length){
+        var ul = el("ul", {class:"mlist"});
+        ak.forEach(function(qi){ Object.keys(acc[qi]).forEach(function(k){
+          ul.appendChild(el("li", null, [el("span", {text:"Q" + (+qi + 1) + ": “" + acc[qi][k] + "” allowed"}),
+            el("button", {class:"btn ghost small", type:"button", text:"Undo", on:{click:function(){ delete state.quizAccept[qi][k]; saveAccept("Allowance removed."); }}})]));
+        }); });
+        p.appendChild(ul);
+      }
+    }
+    // clear plays
+    var row = el("div", {class:"row", style:"margin-top:1.2rem"});
+    function idle(){ row.textContent = ""; row.appendChild(el("button", {class:"btn danger small", type:"button", text:"Clear all Coreen plays", on:{click:confirmClear}})); }
+    function confirmClear(){
+      row.textContent = "";
+      var yes = el("button", {class:"btn danger small", type:"button", text:"Yes, delete every Coreen play", on:{click:function(){ yes.disabled = true; clearQuiz().then(idle, idle); }}});
+      row.appendChild(yes); row.appendChild(el("button", {class:"btn ghost small", type:"button", text:"Cancel", on:{click:idle}})); yes.focus();
+    }
+    idle(); p.appendChild(row);
+    return p;
+  }
+  function saveAccept(msg){
+    return state.db.doc(QUIZ_ACCEPT_PATH).set({qs: state.quizAccept}).then(function(){ toast(msg); scoreQuiz(true); })
+      .catch(function(){ toast("That didn't save. Try again."); });
+  }
+  function allowQuiz(qi, raw){
+    state.quizAccept = state.quizAccept || {}; state.quizAccept[qi] = state.quizAccept[qi] || {};
+    state.quizAccept[qi][qNorm(raw, QUIZ[qi].strip)] = raw;
+    saveAccept("Allowed “" + raw + "”.");
+  }
+  function scoreQuiz(quiet){
+    return state.db.collection("quiz").get().then(function(qs){
+      var acc = state.quizAccept || {}, players = qs.docs.map(function(d){ return d.data() || {}; }).filter(function(d){ return d.name; });
+      var N = players.length, counts = QUIZ.map(function(){ return {}; }), unlisted = {};
+      var keyed = players.map(function(pl){
+        return QUIZ.map(function(Q, qi){
+          var a = (pl.answers || [])[qi]; if (!a || !a.raw) return null;
+          var k = a.canon || quizMatch(qi, a.raw) || ((acc[qi] || {})[qNorm(a.raw, Q.strip)] ? "+" + qNorm(a.raw, Q.strip) : null);
+          if (k) counts[qi][k] = (counts[qi][k] || 0) + 1;
+          else { unlisted[qi] = unlisted[qi] || {}; unlisted[qi][a.raw] = (unlisted[qi][a.raw] || 0) + 1; }
+          return k;
+        });
+      });
+      var board = players.map(function(pl, pi){
+        var per = keyed[pi].map(function(k, qi){ return k ? (N > 1 ? Math.round(100 * (counts[qi][k] - 1) / (N - 1)) : 0) : 100; });
+        return {name: pl.name, total: per.reduce(function(s, x){ return s + x; }, 0), per: per};
+      }).sort(function(a, b){ return a.total - b.total || a.name.localeCompare(b.name); });
+      var best = board.length ? board[0].total : null;
+      var res = {at: Date.now(), players: N, board: board, unlisted: unlisted,
+        winners: board.filter(function(r){ return r.total === best; }).map(function(r){ return r.name; })};
+      return state.db.doc(QUIZ_RES_PATH).set(res).then(function(){
+        state.quizRes = res; if (quiet !== true) toast("Scored " + N + (N === 1 ? " player." : " players.")); forceHost(); renderWinners();
+      });
+    }).catch(function(){ toast("Couldn't score Coreen. Try again."); });
+  }
+  function clearQuiz(){
+    return state.db.collection("quiz").get().then(function(qs){
+      return Promise.all(qs.docs.map(function(d){ return state.db.doc("quiz/" + d.id).delete(); })).then(function(){ return qs.docs.length; });
+    }).then(function(n){
+      return state.db.doc(QUIZ_RES_PATH).delete().catch(function(){}).then(function(){
+        var cfg = clone(state.config || {}); if (cfg.revealed) delete cfg.revealed[QUIZ_ID]; delete cfg.quizBoard;
+        return state.db.doc(CONFIG_PATH).set(cfg);
+      }).then(function(){ state.quizRes = null; state.quizMine = null; toast("Cleared " + n + (n === 1 ? " Coreen play." : " Coreen plays.")); forceHost(); render(); });
+    }).catch(function(){ toast("Couldn't clear Coreen. Try again."); });
+  }
+
   /* ---------- Present mode ---------- */
   var showEl = document.getElementById("show");
   function startShow(){
-    var list = cats(); if (!list.length) return;
+    var list = stageCats(); if (!list.length) return;
     var rev = (state.config && state.config.revealed) || {};
     var firstSealed = list.findIndex(function(c){ return !rev[c.id]; });
     state.pIndex = firstSealed >= 0 ? firstSealed : 0;
@@ -935,16 +1297,16 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     var b = document.getElementById("presentBtn"); if (b) b.focus();
   }
   function goShow(d){
-    var n = cats().length; if (!n) return;
+    var n = stageCats().length; if (!n) return;
     state.pIndex = Math.max(0, Math.min(n - 1, state.pIndex + d)); state.pJust = false; renderShow();
   }
   function renderShow(){
     showEl.hidden = !state.presenting;
     if (!state.presenting) return;
-    var list = cats(); if (!list.length){ stopShow(); return; }
+    var list = stageCats(); if (!list.length){ stopShow(); return; }
     if (state.pIndex >= list.length) state.pIndex = list.length - 1;
     var c = list[state.pIndex], r = ((state.config && state.config.revealed) || {})[c.id];
-    var res = state.results && state.results.byCat && state.results.byCat[c.id];
+    var res = resFor(c.id);
     showEl.className = "show" + (state.pJust ? " just" : "");
     showEl.textContent = "";
     showEl.appendChild(el("img", {src: HERO_SRC, alt:""}));
@@ -972,9 +1334,9 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     state.pJust = false;
   }
   function showReveal(){
-    var c = cats()[state.pIndex]; if (!c) return;
+    var c = stageCats()[state.pIndex]; if (!c) return;
     var r = ((state.config && state.config.revealed) || {})[c.id];
-    if (r || !(state.results && state.results.byCat && state.results.byCat[c.id])) return;
+    if (r || !resFor(c.id)) return;
     reveal(c.id);
   }
   document.getElementById("presentBtn").addEventListener("click", startShow);
@@ -1063,6 +1425,8 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       cats().forEach(function(c){ var blk = mergeBlock(c, r.byCat && r.byCat[c.id]); if (blk) countPanel.appendChild(blk); });
     }
     box.appendChild(countPanel);
+
+    box.appendChild(quizHostPanel());
 
     // Start fresh
     var dz = el("div", {class:"panel danger"}, [
@@ -1373,7 +1737,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       var prev = renderWinners._prev || {}, now = (state.config && state.config.revealed) || {};
       Object.keys(now).forEach(function(k){
         if (!prev[k] && renderWinners._seeded){
-          var idx = cats().findIndex(function(c){ return c.id === k; });
+          var idx = stageCats().findIndex(function(c){ return c.id === k; });
           if (state.presenting && idx >= 0) state.pIndex = idx;
           startRevealSequence(k);
         }
@@ -1397,6 +1761,9 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     if (state.unsubBallots){ state.unsubBallots(); state.unsubBallots = null; } state.ballotCount = null; hostDraft = null;
     document.getElementById("v-host").textContent = "";
     if (!subscribed){ subscribed = true; subscribeConfig(); }
+    state.quizMine = undefined;
+    state.db.doc("quiz/" + state.uid).get().then(function(s){ state.quizMine = s.exists ? clone(s.data()) : null; renderQuiz(); })
+      .catch(function(){ state.quizMine = null; renderQuiz(); });
     state.db.doc("votes/" + state.uid).get().then(function(s){
       if (s.exists){ var d = s.data(); state.savedBallot = clone(d.choices); state.ballot = clone(d.choices); if (d.voter) state.voterName = d.voter; render(); }
     }).catch(function(){});
@@ -1412,6 +1779,8 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
           .sort(function(a,b){ return a.localeCompare(b); });
         renderVoters();
       }, function(){});
+      state.db.doc(QUIZ_RES_PATH).get().then(function(s){ if (s.exists){ state.quizRes = clone(s.data()); render(); } }).catch(function(){});
+      state.db.doc(QUIZ_ACCEPT_PATH).get().then(function(s){ if (s.exists){ state.quizAccept = clone((s.data() || {}).qs); } }).catch(function(){});
       state.db.doc(MERGES_PATH).get().then(function(s){ if (s.exists){ state.merges = clone((s.data() || {}).cats); forceHost(); } }).catch(function(){});
     }
     route();
