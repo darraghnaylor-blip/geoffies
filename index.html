@@ -373,6 +373,11 @@ footer.foot{position:relative}
 @keyframes ting{0%{opacity:0;transform:scale(.3) rotate(-20deg)}25%{opacity:1;transform:scale(1.1) rotate(0)}100%{opacity:0;transform:translate(14px,-18px) scale(.8)}}
 @media (prefers-reduced-motion:reduce){.hero figure img.wink.on{animation-duration:1.4s}.wink-ting.on{animation:none}}
 
+/* Demo banner */
+.demo-bar{position:fixed;left:.8rem;bottom:calc(env(safe-area-inset-bottom,0px) + .8rem);z-index:95;display:flex;gap:.6rem;align-items:center;
+  background:#2b1f0d;border:1px solid var(--gold);border-radius:999px;padding:.35rem .85rem;font-size:.8rem;color:var(--ink);box-shadow:0 10px 30px -10px rgba(0,0,0,.8)}
+.demo-bar b{color:var(--gold-hi)}.demo-bar a{color:var(--gold-hi);font-weight:600}
+
 /* Host */
 .host h1{font:700 2.4rem/1.1 "Bodoni Moda",serif;margin:2.5rem 0 .4rem}
 .host > p{color:var(--muted);margin:0 0 1.5rem}
@@ -511,7 +516,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
   function cats(){ return (state.config && Array.isArray(state.config.categories)) ? state.config.categories : []; }
   try { state.voterName = localStorage.getItem("geoffies-voter") || ""; } catch(e){ state.voterName = ""; }
   function people(){ return (state.config && Array.isArray(state.config.people)) ? state.config.people : []; }
-  function normName(s){ return String(s || "").trim().replace(/\s+/g, " ").toLowerCase(); }
+  function normName(s){ return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, " ").toLowerCase(); }
   function matchPerson(v){
     var n = normName(v); if (!n) return null;
     var list = people(), i;
@@ -1658,6 +1663,8 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     var firstSealed = list.findIndex(function(c){ return !rev[c.id]; });
     state.pIndex = firstSealed >= 0 ? firstSealed : 0;
     state.presenting = true; state.pJust = false;
+    if (document.activeElement) document.activeElement.blur();
+    setTimeout(function(){ showEl.setAttribute("tabindex", "-1"); showEl.focus({preventScroll:true}); }, 0);
     var fs = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
     if (fs){ try { var r = fs.call(document.documentElement); if (r && r.catch) r.catch(function(){}); } catch(e){} }
     renderShow();
@@ -2018,7 +2025,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
   function countVotes(quiet){
     state.db.collection("votes").get().then(function(qs){
       var byCat = {}, keys = {}, catById = {};
-      function norm(s){ return String(s || "").trim().replace(/\s+/g, " ").toLowerCase(); }
+      function norm(s){ return normName(s); }
       cats().forEach(function(c){
         var t = {}, k = {}; catById[c.id] = c;
         (c.nominees || []).forEach(function(n){ t[n] = 0; k[norm(n)] = n; });
@@ -2087,6 +2094,95 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
   if (!SETUP.firebase.apiKey || SETUP.firebase.apiKey.indexOf("PASTE") === 0){
     clearTimeout(loadTimer); state.notSetUp = true; state.configLoaded = true; render(); return;
   }
+  /* ---------- Demo mode: add ?demo to the address to see the site full of made-up data ---------- */
+  var DEMO = /[?&]demo\b/.test(location.search);
+  function demoStart(){
+    var R = (function(seed){ return function(){ seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; })(20261214);
+    function pick(a){ return a[Math.floor(R() * a.length)]; }
+    function weighted(items, w){ var t = w.reduce(function(s, x){ return s + x; }, 0), r = R() * t; for (var i = 0; i < items.length; i++){ r -= w[i]; if (r <= 0) return items[i]; } return items[items.length - 1]; }
+    var NOW = Date.now(), DB = {};
+    var TEAM = ["Aoife Byrne","Ciarán Fitzgerald","Sarah Murphy","Niamh Kelly","Conor O'Brien","Deirdre Walsh","Eoin Ryan","Orla Doyle","Ronan Gallagher","Saoirse Quinn",
+      "Liam McCarthy","Gráinne Nolan","Darragh Naylor","Fiona Brennan","Seán Kavanagh","Emma Daly","Cian Moran","Róisín Burke","Mark Healy","Clodagh Lynch",
+      "Patrick Devlin","Aisling Power","Kevin Duffy","Laura Keane","Tom Hennessy","Megan Carroll","Barry Flood","Ciara Maguire","Jack Dunne","Sinéad Farrell",
+      "Rachel Tierney","Dylan Corcoran","Hannah Boyle","Shane Mulligan"];
+    var AW = [["The Lights On Award","Somehow always in before everyone else."],["The Office Weather Report","Always first to tell you exactly how bad the traffic or the rain was."],
+      ["The iPad Coffee Award","Most coffees ordered on the office iPad this year."],["The Free Food Radar","First to appear when there's leftover pizza from a client meeting."],
+      ["The Meal Prep Champion","Same lunch every day, in the same container, all year."],["The Human Playlist","Hums all day without realising."],
+      ["The Loudest Phone Call Award","We all know their weekend plans and their mam's opinion of them."],["The Keyboard Warrior","Types like the keyboard owes them money."],
+      ["The Trainer Collection Award","Has never worn the same pair twice."],["The Always Cold Award","Blanket, scarf and coat indoors in June."],
+      ["The “You're on Mute” Award","Delivered a full presentation to no one."],["The Camera Off Award","We're no longer sure what they look like."],
+      ["The Teams Background Award","Best (or most chaotic) video call background."],["The Circling Back Award","Most corporate buzzwords per sentence."],
+      ["The Emoji Overlord","Communicates mainly through Slack reactions."],["The AI Prompt Wizard","Has made more images with AI than they've had hot dinners."],
+      ["The “Did You Get My Email?” Award","Follows up on the email they sent four minutes ago."],["The Monday Recap Award","Best weekend story every Monday morning."],
+      ["The Most Likely to Reply-All Award","The email thread we'll never forget."]];
+    var cats = AW.map(function(a, i){ return {id:"d" + i, name:a[0], description:a[1], nominees:[], writeIn:true}; });
+    cats.push({id:"d90", name:"The Unhinged Idea of the Year", description:"The concept that should never be shown to a client. We loved it.",
+      nominees:["The KFC scratch-and-sniff bus shelter","Rebranding the office plant","A jingle sung entirely by goats","The 4am TikTok pitch"], writeIn:false});
+    cats.push({id:"d91", name:"The Award-Winning Idea (Unawarded)", description:"The brilliant idea the client killed. Gone but not forgotten.",
+      nominees:["The giant inflatable drumstick","Billboards that only work in the rain","The 'no logo' logo","An ad you could only see upside down"], writeIn:false});
+    var nick = {"Ciarán Fitzgerald":["Fitzy","ciaran"],"Deirdre Walsh":["Dee","Deirdre W"],"Sarah Murphy":["sarah m","Sarah"],"Ronan Gallagher":["Ro","gallagher"],"Gráinne Nolan":["Grainne"],"Seán Kavanagh":["Sean K","Kav"]};
+    DB["awards/main"] = {categories: cats, people: TEAM, votingOpen: true, opensAt: null, closesAt: NOW + 2 * 864e5 + 3 * 36e5, quizState: "r3", revealed: {}};
+    var voters = TEAM.filter(function(n){ return n !== "Darragh Naylor"; }).slice(0, 29);
+    function voteFor(cat){
+      if (!cat.writeIn) return weighted(cat.nominees, [5, 3, 2, 1]);
+      var fav = cats.indexOf(cat), pool = [TEAM[(fav * 7) % TEAM.length], TEAM[(fav * 7 + 3) % TEAM.length], TEAM[(fav * 5 + 11) % TEAM.length], TEAM[(fav * 3 + 19) % TEAM.length], pick(TEAM)];
+      var n = weighted(pool, [7, 4, 3, 2, 1]);
+      if (nick[n] && R() < .3) return pick(nick[n]);
+      return R() < .15 ? n.toLowerCase() : n;
+    }
+    voters.concat(["Darragh Naylor"]).forEach(function(v, i){
+      var ch = {}; cats.forEach(function(c){ if (R() < .9) ch[c.id] = voteFor(c); });
+      if (i === 3) ch.d5 = v;                                    // someone votes for themselves
+      DB["votes/" + (v === "Darragh Naylor" ? "demo-host" : "v" + i)] = {choices: ch, voter: v, at: NOW - Math.floor(R() * 3 * 864e5)};
+    });
+    // Coreen: 30 players over three rounds
+    var players = TEAM.slice(0, 30), wrongPool = ["Pepsi","Nokia","Bing","Asda","Vimeo","Zune","Kellogg's","Monzo","Helvetica Bold","Toyota","Heinz","Primark"];
+    players.forEach(function(name, pi){
+      var id = name === "Darragh Naylor" ? "demo-host" : "p" + pi;
+      [1, 2, 3].forEach(function(r){
+        if (name === "Darragh Naylor" && r === 3) return;          // leave today's round for you to try
+        if (R() < .1) return;                                     // missed a day
+        var answers = QUIZ_ROUNDS[r - 1].map(function(Q){
+          var n = Math.min(Q.a.length, 14), opts = Q.a.slice(0, n), w = opts.map(function(_, k){ return 1 / Math.pow(k + 1, 1.25); });
+          var wrong = [];
+          if (R() < .22) wrong.push(pick(wrongPool));
+          if (R() < .07){ wrong.push(pick(wrongPool)); return {raw:"", canon:null, wrong: wrong, timedOut:true, ms:30000}; }
+          var a = weighted(opts, w);
+          return {raw: R() < .3 ? a[0].toLowerCase() : a[0], canon: a[0], wrong: wrong, timedOut:false, ms: 3000 + Math.floor(R() * 20000)};
+        });
+        DB["quiz/" + id + "_" + r] = {name: name, round: r, startedAt: NOW - (3 - r) * 864e5, done: true, answers: answers};
+      });
+    });
+    DB["appeals/p4_1"] = {name: players[4], round: 1, items: {6: "Schweppes"}};
+    DB["appeals/p9_2"] = {name: players[9], round: 2, items: {7: "Supermacs Express"}};
+    DB["meta/first"] = {uid: "v0", at: NOW - 3 * 864e5};
+    // in-memory stand-ins for the Firebase calls
+    var L = [];
+    function copy(x){ return x === undefined ? undefined : JSON.parse(JSON.stringify(x)); }
+    function snapOf(p){ return {exists: function(){ return p in DB; }, data: function(){ return copy(DB[p]); }}; }
+    function colOf(p){ var d = Object.keys(DB).filter(function(k){ return k.indexOf(p + "/") === 0 && k.split("/").length === 2; }).map(function(k){ return {id: k.split("/")[1], data: function(){ return copy(DB[k]); }}; }); return {docs: d, size: d.length}; }
+    function fire(){ setTimeout(function(){ L.forEach(function(f){ f(); }); }, 10); }
+    initializeApp = function(){ return {}; }; getFirestore = function(){ return {}; };
+    fsDoc = function(fs, p){ return {path:p, kind:"doc"}; }; fsCol = function(fs, p){ return {path:p, kind:"col"}; };
+    getDoc = function(r){ return Promise.resolve(snapOf(r.path)); };
+    getDocs = function(c){ return Promise.resolve(colOf(c.path)); };
+    setDoc = function(r, d){ DB[r.path] = copy(d); fire(); return Promise.resolve(); };
+    deleteDoc = function(r){ delete DB[r.path]; fire(); return Promise.resolve(); };
+    fsOnSnapshot = function(r, next){ var f = function(){ next(r.kind === "doc" ? snapOf(r.path) : colOf(r.path)); }; L.push(f); setTimeout(f, 20); return function(){}; };
+    var me = {uid:"demo-host", isAnonymous:false, email: SETUP.hostEmail};
+    getAuth = function(){ return {}; };
+    onAuthStateChanged = function(a, cb){ setTimeout(function(){ cb(me); }, 30); return function(){}; };
+    signInAnonymously = function(){ return Promise.resolve(); };
+    signInWithEmailAndPassword = function(){ return Promise.resolve({user: me}); };
+    signOut = function(){ return Promise.resolve(); };
+    document.body.appendChild(el("div", {class:"demo-bar", role:"status"}, [
+      el("b", {text:"Demo mode", title:"Made-up data for 30 people. Nothing is saved, and it resets when you refresh."}),
+      el("a", {href: location.pathname, text:"Exit demo"})]));
+    startFirebase();
+    setTimeout(function(){ countVotes(true); scoreQuiz(true); }, 900);
+  }
+
+  if (DEMO) demoStart(); else
   Promise.all([import(FB + "firebase-app.js"), import(FB + "firebase-firestore.js"), import(FB + "firebase-auth.js")]).then(function(m){
     initializeApp = m[0].initializeApp;
     getFirestore = m[1].getFirestore; fsDoc = m[1].doc; fsCol = m[1].collection; getDoc = m[1].getDoc;
