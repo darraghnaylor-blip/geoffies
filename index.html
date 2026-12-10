@@ -833,6 +833,9 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     // Voting
     box.appendChild(el("div", {class:"panel"}, [
       el("h2", {text: heading}),
+      (!open && !(oAt && nowMs < oAt)) ? el("p", {class:"hint", style:"margin:-.4rem 0 1rem;color:var(--gold)",
+        text: cAt && nowMs < cAt ? "Voters see the closing countdown once voting is open. Press Open voting now, or set an opening time below." :
+          "No countdown is showing to voters. Set an opening time below to show one."}) : null,
       el("p", {style:"margin:0 0 1rem"}, [el("span", {class:"big", id:"ballotCount", text: state.ballotCount == null ? "–" : String(state.ballotCount)}),
         el("span", {id:"ballotLabel", text: state.ballotCount === 1 ? " ballot cast so far" : " ballots cast so far"})]),
       el("details", {style:"margin:0 0 1rem"}, [el("summary", {style:"cursor:pointer;font-weight:500", text:"Who has voted"}), el("ul", {class:"voters", id:"voterList"})]),
