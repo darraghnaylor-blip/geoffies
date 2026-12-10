@@ -170,6 +170,28 @@ select.t{padding:.5rem .6rem;border:1px solid var(--line);border-radius:4px;back
 @media (prefers-reduced-motion:reduce){.thanks .card{animation:none}}
 #confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
 
+/* Voter name */
+.whoami{border-top:1px solid var(--line);padding:2rem 0 1.4rem}
+.whoami h2{font:700 clamp(1.6rem,4vw,2.2rem)/1.1 "Bodoni Moda",serif;margin:0 0 .3rem}
+.whoami .desc{color:var(--muted);margin:0 0 1rem}
+.whoami input{width:100%;max-width:420px;padding:.75rem .9rem;border:1px solid var(--line);border-radius:4px;background:var(--panel)}
+.whoami input:focus{border-color:var(--gold)}
+.voters{margin:.8rem 0 0;padding:0;list-style:none;columns:2 200px;font-size:.95rem}
+.voters li{padding:.15rem 0;break-inside:avoid}
+.voters .dup{color:var(--danger);font-weight:600}
+
+/* Drumroll + slow reveal */
+.drumming{animation:drum .09s linear infinite alternate}
+@keyframes drum{from{transform:translate(-1px,0) rotate(-.4deg)}to{transform:translate(1px,0) rotate(.4deg)}}
+.show .psealed.drumming{color:#f4d68a}
+.show .pdots{display:inline-block;width:1.5em;text-align:left}
+.ltr{display:inline-block;opacity:0;transform:translateY(.35em) scale(.6);filter:blur(6px);animation:ltrIn .5s cubic-bezier(.2,.8,.2,1) forwards;white-space:pre}
+@keyframes ltrIn{to{opacity:1;transform:none;filter:none}}
+.show.just .pwin.letters,.env.just .winner.letters{animation:none}
+.pwin.letters .ltr,.winner.letters .ltr{background:inherit;-webkit-background-clip:text;background-clip:text}
+@media (prefers-reduced-motion:reduce){.drumming{animation:none}.ltr{animation:none;opacity:1;transform:none;filter:none}}
+.soundbtn[aria-pressed="false"]{opacity:.6}
+
 /* Host */
 .host h1{font:700 2.4rem/1.1 "Bodoni Moda",serif;margin:2.5rem 0 .4rem}
 .host > p{color:var(--muted);margin:0 0 1.5rem}
@@ -262,7 +284,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, fsOnSnap
   "use strict";
   var CONFIG_PATH = "awards/main", RESULTS_PATH = "host/results", MERGES_PATH = "host/merges";
   var state = { db:null, auth:null, uid:null, isHost:false, canVote:true, notSetUp:false, authError:false,
-    config:null, configLoaded:false, ballot:{}, savedBallot:null, results:null, merges:{}, justRevealed:null, presenting:false, pIndex:0, pJust:false };
+    config:null, configLoaded:false, ballot:{}, savedBallot:null, results:null, merges:{}, justRevealed:null, drum:null, letters:null, presenting:false, pIndex:0, pJust:false };
 
   function el(tag, attrs, kids){
     var n = document.createElement(tag);
@@ -280,6 +302,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, fsOnSnap
     clearTimeout(toast._t); toast._t = setTimeout(function(){ t.classList.remove("show"); }, 2600);
   }
   function cats(){ return (state.config && Array.isArray(state.config.categories)) ? state.config.categories : []; }
+  try { state.voterName = localStorage.getItem("geoffies-voter") || ""; } catch(e){ state.voterName = ""; }
   function people(){ return (state.config && Array.isArray(state.config.people)) ? state.config.people : []; }
   function normName(s){ return String(s || "").trim().replace(/\s+/g, " ").toLowerCase(); }
   function matchPerson(v){
@@ -352,6 +375,19 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, fsOnSnap
       people().forEach(function(p){ dl.appendChild(el("option", {value:p})); });
       box.appendChild(dl);
     }
+    var nameIn = el("input", {type:"text", id:"voterName", maxlength:"60", autocomplete:"name", required:true, disabled: !open,
+      list: people().length ? "peopleList" : null, placeholder:"Your full name", value: state.voterName || "",
+      on:{input:function(e){
+        state.voterName = e.target.value.replace(/\s+/g, " ").trim();
+        try { localStorage.setItem("geoffies-voter", state.voterName); } catch(err){}
+        updateCastbar();
+      }}});
+    box.appendChild(el("section", {class:"whoami"}, [
+      el("h2", {text:"Who's voting?"}),
+      el("p", {class:"desc", text:"Add your name so the host knows each ballot is real. Only the host can see who voted."}),
+      el("label", {for:"voterName", class:"f", style:"margin-top:0", text:"Your name"}),
+      nameIn
+    ]));
     list.forEach(function(c){
       var nomList = c.nominees || [], writeIn = isWriteIn(c);
       var current = state.ballot[c.id] || "", isNom = nomList.indexOf(current) >= 0;
@@ -414,9 +450,10 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, fsOnSnap
     if (!count) return;
     var list = cats(), picked = list.filter(function(c){ return state.ballot[c.id]; }).length;
     var open = !!(state.config && state.config.votingOpen);
-    count.textContent = open ? (picked + " of " + list.length + " categories picked") : "Voting is closed";
+    var named = (state.voterName || "").length >= 2;
+    count.textContent = !open ? "Voting is closed" : (!named ? "Add your name to vote" : (picked + " of " + list.length + " categories picked"));
     btn.textContent = state.savedBallot ? "Update my votes" : "Cast my votes";
-    btn.disabled = !open || picked === 0 || btn.dataset.busy === "1";
+    btn.disabled = !open || !named || picked === 0 || btn.dataset.busy === "1";
   }
 
   function castVotes(){
@@ -425,7 +462,8 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, fsOnSnap
     btn.dataset.busy = "1"; updateCastbar();
     var choices = {};
     cats().forEach(function(c){ if (state.ballot[c.id]) choices[c.id] = state.ballot[c.id]; });
-    state.db.doc("votes/" + state.uid).set({choices: choices, at: Date.now()}).then(function(){
+    if ((state.voterName || "").length < 2){ btn.dataset.busy = ""; updateCastbar(); document.getElementById("voterName").focus(); return; }
+    state.db.doc("votes/" + state.uid).set({choices: choices, voter: state.voterName, at: Date.now()}).then(function(){
       var first = !state.savedBallot;
       state.savedBallot = clone(choices);
       showThanks(first);
@@ -449,7 +487,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, fsOnSnap
     var done = el("button", {class:"btn", type:"button", on:{click:close}, text:"Done"});
     box.appendChild(el("div", {class:"card"}, [
       el("img", {src: document.querySelector(".hero img").src, alt:""}),
-      el("h2", {id:"thanksTitle", text: first ? "Your votes are in" : "Votes updated"}),
+      el("h2", {id:"thanksTitle", text: first ? "Thanks, " + ((state.voterName || "").split(" ")[0] || "you") + "! Your votes are in" : "Votes updated"}),
       el("p", {text: d ? "You can change them until voting closes " + d + "." : "You can change them until voting closes."}),
       list,
       el("div", {class:"row"}, [done])
@@ -498,8 +536,10 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, fsOnSnap
     list.forEach(function(c){
       var r = revealed[c.id];
       var card = el("article", {class:"env" + (state.justRevealed === c.id ? " just" : "")}, [el("h3", {text:c.name})]);
-      if (r && r.length){
-        r.forEach(function(w){ card.appendChild(el("div", {class:"winner", text:w})); });
+      if (state.drum === c.id){
+        card.appendChild(el("p", {class:"sealed drumming", text:"Drumroll, please…"}));
+      } else if (r && r.length){
+        r.forEach(function(w){ card.appendChild(winnerName("div", "winner", w, state.letters === c.id)); });
         if (r.length > 1) card.appendChild(el("p", {class:"tie", text:"A tie! Joint winners."}));
       } else {
         card.appendChild(el("p", {class:"sealed", text:"Envelope sealed"}));
@@ -536,6 +576,78 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, fsOnSnap
     saveConfig(cfg);
   }
 
+  /* ---------- Drumroll and slow reveal ---------- */
+  var DRUM_MS = 3200, LETTER_MS = 85;
+  var soundOn = true;
+  try { soundOn = localStorage.getItem("geoffies-sound") !== "0"; } catch(e){}
+  var actx = null;
+  function unlockAudio(){
+    try {
+      if (!actx){ var AC = window.AudioContext || window.webkitAudioContext; if (AC) actx = new AC(); }
+      if (actx && actx.state === "suspended") actx.resume();
+    } catch(e){}
+  }
+  document.addEventListener("pointerdown", unlockAudio, true);
+  document.addEventListener("keydown", unlockAudio, true);
+  function noiseBuffer(sec){
+    var len = Math.floor(actx.sampleRate * sec), b = actx.createBuffer(1, len, actx.sampleRate), d = b.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    return b;
+  }
+  function playDrumroll(ms){
+    if (!soundOn || !actx || actx.state !== "running") return;
+    var t0 = actx.currentTime + 0.05, dur = ms / 1000, buf = noiseBuffer(0.08), t = t0, i = 0;
+    var master = actx.createGain(); master.gain.value = 0.9; master.connect(actx.destination);
+    while (t < t0 + dur){
+      var p = (t - t0) / dur;                          // 0 → 1 across the roll
+      var src = actx.createBufferSource(); src.buffer = buf;
+      var bp = actx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1700 + Math.random() * 500; bp.Q.value = 0.9;
+      var g = actx.createGain(), peak = (0.12 + 0.5 * p * p) * (i % 2 ? 0.8 : 1);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+      src.connect(bp); bp.connect(g); g.connect(master); src.start(t); src.stop(t + 0.08);
+      t += 0.065 - 0.025 * p; i++;                     // speeds up towards the end
+    }
+  }
+  function playCrash(){
+    if (!soundOn || !actx || actx.state !== "running") return;
+    var t = actx.currentTime + 0.01;
+    var src = actx.createBufferSource(); src.buffer = noiseBuffer(2.5);
+    var hp = actx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 3500;
+    var g = actx.createGain(); g.gain.setValueAtTime(0.7, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.4);
+    src.connect(hp); hp.connect(g); g.connect(actx.destination); src.start(t); src.stop(t + 2.5);
+    var o = actx.createOscillator(), og = actx.createGain();
+    o.type = "sine"; o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.5);
+    og.gain.setValueAtTime(0.9, t); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+    o.connect(og); og.connect(actx.destination); o.start(t); o.stop(t + 0.75);
+  }
+  function winnerName(tag, cls, name, animate){
+    if (!animate) return el(tag, {class:cls, text:name});
+    var n = el(tag, {class:cls + " letters", "aria-label":name});
+    Array.from(name).forEach(function(ch, i){
+      n.appendChild(el("span", {class:"ltr", "aria-hidden":"true", style:"animation-delay:" + (i * LETTER_MS) + "ms", text:ch}));
+    });
+    return n;
+  }
+  function startRevealSequence(catId){
+    clearTimeout(startRevealSequence._t1); clearTimeout(startRevealSequence._t2); clearTimeout(startRevealSequence._t3);
+    state.drum = catId; state.letters = null;
+    playDrumroll(DRUM_MS);
+    render();
+    startRevealSequence._t1 = setTimeout(function(){
+      state.drum = null; state.letters = catId; state.justRevealed = catId;
+      if (state.presenting && cats()[state.pIndex] && cats()[state.pIndex].id === catId) state.pJust = true;
+      render();
+      var names = ((state.config && state.config.revealed) || {})[catId] || [""];
+      var longest = Math.max.apply(null, names.map(function(n){ return Array.from(n).length; }));
+      var ms = reduceMotion ? 0 : longest * LETTER_MS + 400;
+      startRevealSequence._t2 = setTimeout(function(){
+        playCrash();
+        if (state.presenting || location.hash === "#winners") confetti(220);
+        startRevealSequence._t3 = setTimeout(function(){ state.letters = null; }, 1500);
+      }, ms);
+    }, DRUM_MS);
+  }
+
   /* ---------- Present mode ---------- */
   var showEl = document.getElementById("show");
   function startShow(){
@@ -570,8 +682,10 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, fsOnSnap
     showEl.appendChild(el("img", {src: document.querySelector(".hero img").src, alt:""}));
     showEl.appendChild(el("div", {class:"pcount", text:"Category " + (state.pIndex + 1) + " of " + list.length}));
     showEl.appendChild(el("h2", {class:"pcat", text:c.name}));
-    if (r && r.length){
-      r.forEach(function(w){ showEl.appendChild(el("p", {class:"pwin" + (r.length > 1 ? " many" : ""), text:w})); });
+    if (state.drum === c.id){
+      showEl.appendChild(el("p", {class:"psealed drumming", text:"And the Geoffie goes to…"}));
+    } else if (r && r.length){
+      r.forEach(function(w){ showEl.appendChild(winnerName("p", "pwin" + (r.length > 1 ? " many" : ""), w, state.letters === c.id)); });
       if (r.length > 1) showEl.appendChild(el("p", {class:"ptie", text:"A tie! Joint winners."}));
     } else {
       showEl.appendChild(el("p", {class:"psealed", text:"And the Geoffie goes to…"}));
@@ -579,7 +693,10 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, fsOnSnap
     if (state.isHost) showEl.appendChild(el("div", {class:"pkeys", text:"← → to move · Space to open · Esc to exit"}));
     var ctl = el("div", {class:"pctl"});
     ctl.appendChild(el("button", {class:"btn ghost small", type:"button", disabled: state.pIndex === 0, on:{click:function(){ goShow(-1); }}, text:"Previous"}));
-    if (state.isHost && !r) ctl.appendChild(el("button", {class:"btn small", type:"button", disabled: !res,
+    ctl.appendChild(el("button", {class:"btn ghost small soundbtn", type:"button", "aria-pressed": soundOn ? "true" : "false",
+      on:{click:function(){ soundOn = !soundOn; try { localStorage.setItem("geoffies-sound", soundOn ? "1" : "0"); } catch(e){} unlockAudio(); renderShow(); }},
+      text: soundOn ? "Sound on" : "Sound off"}));
+    if (state.isHost && !r && state.drum !== c.id) ctl.appendChild(el("button", {class:"btn small", type:"button", disabled: !res,
       title: res ? "" : "Count the votes on the Host page first", on:{click:function(){ showReveal(); }}, text:"Open the envelope"}));
     ctl.appendChild(el("button", {class:"btn ghost small", type:"button", disabled: state.pIndex === list.length - 1, on:{click:function(){ goShow(1); }}, text:"Next"}));
     ctl.appendChild(el("button", {class:"btn ghost small", type:"button", on:{click:stopShow}, text:"Exit"}));
@@ -626,6 +743,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, fsOnSnap
       el("h2", {text: open ? "Voting is open" : "Voting is closed"}),
       el("p", {style:"margin:0 0 1rem"}, [el("span", {class:"big", id:"ballotCount", text: state.ballotCount == null ? "–" : String(state.ballotCount)}),
         el("span", {id:"ballotLabel", text: state.ballotCount === 1 ? " ballot cast so far" : " ballots cast so far"})]),
+      el("details", {style:"margin:0 0 1rem"}, [el("summary", {style:"cursor:pointer;font-weight:500", text:"Who has voted"}), el("ul", {class:"voters", id:"voterList"})]),
       el("div", {class:"row"}, [
         el("button", {class: open ? "btn ghost" : "btn", type:"button", on:{click:function(){
           var cfg = clone(state.config || {}); cfg.votingOpen = !open; saveConfig(cfg, open ? "Voting closed." : "Voting opened.");
@@ -642,6 +760,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, fsOnSnap
       ]),
       el("p", {class:"hint", text:"This is a reminder for voters. Voting only closes when you press Close voting."})
     ]));
+    renderVoters();
 
     // Count
     var countPanel = el("div", {class:"panel"}, [el("h2", {text:"Count the votes"})]);
@@ -737,6 +856,17 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, fsOnSnap
     hostDraft = null; document.getElementById("v-host").textContent = "";
     signOut(state.auth).catch(function(){});
     location.hash = "#vote";
+  }
+  function renderVoters(){
+    var ul = document.getElementById("voterList"); if (!ul) return;
+    ul.textContent = "";
+    var seen = {};
+    (state.voters || []).forEach(function(n){ var k = normName(n); seen[k] = (seen[k] || 0) + 1; });
+    if (!(state.voters || []).length){ ul.appendChild(el("li", {class:"hint", text:"No ballots yet."})); return; }
+    (state.voters || []).forEach(function(n){
+      var dup = seen[normName(n)] > 1;
+      ul.appendChild(el("li", {class: dup ? "dup" : null, text: n + (dup ? " (voted more than once)" : "")}));
+    });
   }
   function forceHost(){ if (document.activeElement) document.activeElement.blur(); renderHost(); }
 
@@ -885,7 +1015,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, fsOnSnap
         return { get: function(){ return getDocs(fsCol(fs, p)).then(function(qs){
           return {docs: qs.docs.map(function(d){ var x = d.data(); return {id: d.id, data: function(){ return x; }}; })};
         }); },
-        onSnapshot: function(next, err){ return fsOnSnapshot(fsCol(fs, p), function(qs){ next({size: qs.size}); }, err); } };
+        onSnapshot: function(next, err){ return fsOnSnapshot(fsCol(fs, p), function(qs){ next({size: qs.size, docs: qs.docs.map(function(d){ var x = d.data(); return {id: d.id, data: function(){ return x; }}; })}); }, err); } };
       }
     };
   }
@@ -919,10 +1049,9 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, fsOnSnap
       var prev = renderWinners._prev || {}, now = (state.config && state.config.revealed) || {};
       Object.keys(now).forEach(function(k){
         if (!prev[k] && renderWinners._seeded){
-          state.justRevealed = k;
           var idx = cats().findIndex(function(c){ return c.id === k; });
-          if (state.presenting && idx >= 0){ state.pIndex = idx; state.pJust = true; }
-          if (state.presenting || location.hash === "#winners") setTimeout(function(){ confetti(220); }, 250);
+          if (state.presenting && idx >= 0) state.pIndex = idx;
+          startRevealSequence(k);
         }
       });
       renderWinners._prev = now; renderWinners._seeded = true;
@@ -945,7 +1074,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, fsOnSnap
     document.getElementById("v-host").textContent = "";
     if (!subscribed){ subscribed = true; subscribeConfig(); }
     state.db.doc("votes/" + state.uid).get().then(function(s){
-      if (s.exists){ var d = s.data(); state.savedBallot = clone(d.choices); state.ballot = clone(d.choices); render(); }
+      if (s.exists){ var d = s.data(); state.savedBallot = clone(d.choices); state.ballot = clone(d.choices); if (d.voter) state.voterName = d.voter; render(); }
     }).catch(function(){});
     if (state.isHost){
       state.db.doc(RESULTS_PATH).get().then(function(s){ if (s.exists){ state.results = clone(s.data()); render(); } }).catch(function(){});
@@ -955,6 +1084,9 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, fsOnSnap
         var b = document.getElementById("ballotCount"), l = document.getElementById("ballotLabel");
         if (b) b.textContent = String(s.size);
         if (l) l.textContent = s.size === 1 ? " ballot cast so far" : " ballots cast so far";
+        state.voters = s.docs.map(function(d){ return (d.data() || {}).voter || "(no name, voted before names were added)"; })
+          .sort(function(a,b){ return a.localeCompare(b); });
+        renderVoters();
       }, function(){});
       state.db.doc(MERGES_PATH).get().then(function(s){ if (s.exists){ state.merges = clone((s.data() || {}).cats); forceHost(); } }).catch(function(){});
     }
