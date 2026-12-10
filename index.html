@@ -188,7 +188,7 @@ select.t{padding:.5rem .6rem;border:1px solid var(--line);border-radius:4px;back
 .ltr{display:inline-block;opacity:0;transform:translateY(.35em) scale(.6);filter:blur(6px);animation:ltrIn .5s cubic-bezier(.2,.8,.2,1) forwards;white-space:pre}
 @keyframes ltrIn{to{opacity:1;transform:none;filter:none}}
 .show.just .pwin.letters,.env.just .winner.letters{animation:none}
-.pwin.letters .ltr,.winner.letters .ltr{background:inherit;-webkit-background-clip:text;background-clip:text}
+.pwin.letters > span,.winner.letters > span,.pwin.letters .ltr,.winner.letters .ltr{background:inherit;-webkit-background-clip:text;background-clip:text}
 @media (prefers-reduced-motion:reduce){.drumming{animation:none}.ltr{animation:none;opacity:1;transform:none;filter:none}}
 .soundbtn[aria-pressed="false"]{opacity:.6}
 
@@ -377,6 +377,44 @@ footer.foot{position:relative}
 .demo-bar{position:fixed;left:.8rem;bottom:calc(env(safe-area-inset-bottom,0px) + .8rem);z-index:95;display:flex;gap:.6rem;align-items:center;
   background:#2b1f0d;border:1px solid var(--gold);border-radius:999px;padding:.35rem .85rem;font-size:.8rem;color:var(--ink);box-shadow:0 10px 30px -10px rgba(0,0,0,.8)}
 .demo-bar b{color:var(--gold-hi)}.demo-bar a{color:var(--gold-hi);font-weight:600}
+
+/* The envelope (full-screen reveal) */
+.penv{position:relative;width:min(540px,86vw,68vh);aspect-ratio:1.6/1;margin:calc(min(540px,86vw,68vh) * .34 + 1.5vh) auto 3vh;perspective:1400px}
+.show .pcat,.show .pcount{position:relative;z-index:7}
+.penv > div{position:absolute;border-radius:6px}
+.env-back{inset:0;background:linear-gradient(180deg,#6d4c14,#8a6420);box-shadow:0 30px 60px -20px rgba(0,0,0,.85)}
+.env-card{left:5%;right:5%;top:6%;height:88%;z-index:2;background:linear-gradient(180deg,#fffaf0,#f4ead6);color:#2a1c0e;border-radius:4px;
+  box-shadow:inset 0 0 0 2px #c99a3c,inset 0 0 0 7px #fffaf0,inset 0 0 0 8px #e1c57f,0 10px 30px -10px rgba(0,0,0,.6);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6% 7%;gap:.4rem;overflow:hidden}
+.env-card small{font:600 clamp(.8rem,1.8vh,1.05rem)/1.2 "Jost",sans-serif;color:#8a6420;letter-spacing:.02em}
+.show .env-card .pwin{font-size:clamp(2rem,min(6.5vw,9vh),4.6rem);max-width:none;line-height:1.05;
+  background:linear-gradient(135deg,#8a6420,#c99a3c 45%,#6d4c14 70%,#a77722);-webkit-background-clip:text;background-clip:text;color:transparent}
+.show .env-card .pwin.long{font-size:clamp(1.4rem,min(4.2vw,5.6vh),2.9rem)}
+.show .env-card .pwin.many{font-size:clamp(1.5rem,min(4.5vw,6vh),3rem)}
+.show .env-card .ptie{color:#7a6342;margin:.3rem 0 0;font-size:clamp(.85rem,1.8vh,1.1rem)}
+.env-front{inset:0;z-index:3;background:
+    linear-gradient(155deg,transparent 49.6%,rgba(0,0,0,.18) 50%,transparent 50.6%),
+    linear-gradient(205deg,transparent 49.6%,rgba(0,0,0,.18) 50%,transparent 50.6%),
+    linear-gradient(180deg,#e9c873,#c99a3c);
+  clip-path:polygon(0 0,50% 50%,100% 0,100% 100%,0 100%)}
+.env-flap{left:0;right:0;top:0;height:52%;z-index:4;background:linear-gradient(180deg,#f0d17e,#c99a3c);clip-path:polygon(0 0,100% 0,50% 100%);
+  transform-origin:50% 0;filter:drop-shadow(0 4px 4px rgba(0,0,0,.3))}
+.env-seal{left:50%;top:46%;width:clamp(48px,8vh,74px);aspect-ratio:1;border-radius:50%!important;transform:translate(-50%,-50%);z-index:5;
+  background:radial-gradient(circle at 35% 30%,#d33a46,#8e1420 60%,#5c0a12);box-shadow:0 3px 8px rgba(0,0,0,.5),inset 0 0 0 4px rgba(0,0,0,.15);
+  display:grid;place-items:center;font:900 clamp(1.4rem,3.6vh,2.2rem)/1 "Bodoni Moda",serif;color:#f4d68a}
+.penv.drumming{animation:envShake .11s linear infinite alternate}
+@keyframes envShake{from{transform:translate(-2px,1px) rotate(-.6deg)}to{transform:translate(2px,-1px) rotate(.6deg)}}
+.penv.opening .env-seal{animation:sealPop .45s ease-in forwards}
+.penv.opening .env-flap{animation:flapOpen .75s .2s ease-in-out forwards}
+.penv.opening .env-card{animation:cardOut 1.15s .75s cubic-bezier(.45,0,.2,1) forwards}
+@keyframes sealPop{40%{transform:translate(-50%,-50%) scale(1.25)}100%{transform:translate(-50%,-50%) scale(.2);opacity:0}}
+@keyframes flapOpen{0%{transform:rotateX(0);z-index:4}49%{z-index:4}50%{z-index:1}100%{transform:rotateX(180deg);z-index:1}}
+@keyframes cardOut{0%{transform:none;z-index:2}55%{transform:translateY(-92%);z-index:2}56%{transform:translateY(-92%);z-index:6}100%{transform:translateY(-34%) scale(1.12);z-index:6}}
+.penv.opened .env-seal{opacity:0}
+.penv.opened .env-flap{transform:rotateX(180deg);z-index:1}
+.penv.opened .env-card{transform:translateY(-34%) scale(1.12);z-index:6}
+.show .penv ~ .psealed{margin-top:0}
+@media (prefers-reduced-motion:reduce){.penv.drumming{animation:none}}
 
 /* Host */
 .host h1{font:700 2.4rem/1.1 "Bodoni Moda",serif;margin:2.5rem 0 .4rem}
@@ -873,7 +911,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
 
   var HERO_SRC = document.querySelector(".hero img").src;
   /* ---------- Drumroll and slow reveal ---------- */
-  var DRUM_MS = 3200, LETTER_MS = 85;
+  var DRUM_MS = 3600, LETTER_MS = 85, ENV_MS = 1900;   // ENV_MS: envelope opens and the card comes out
   var soundOn = true;
   try { soundOn = localStorage.getItem("geoffies-sound") !== "0"; } catch(e){}
   var actx = null;
@@ -890,37 +928,87 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     return b;
   }
+  var roomIR = null;
+  function room(){
+    if (!roomIR){
+      var len = Math.floor(actx.sampleRate * 1.4); roomIR = actx.createBuffer(2, len, actx.sampleRate);
+      for (var c = 0; c < 2; c++){ var d = roomIR.getChannelData(c); for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
+    }
+    var cv = actx.createConvolver(); cv.buffer = roomIR; return cv;
+  }
+  function drumBus(){
+    var comp = actx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.connect(actx.destination);
+    var dry = actx.createGain(); dry.gain.value = 0.9; dry.connect(comp);
+    var wet = actx.createGain(); wet.gain.value = 0.22; var rv = room(); rv.connect(wet); wet.connect(comp);
+    var bus = actx.createGain(); bus.connect(dry); bus.connect(rv);
+    return bus;
+  }
+  // One snare stroke: a crack of filtered noise for the head and wires, plus a short pitched body
+  function snareHit(bus, t, v, buf){
+    var n = actx.createBufferSource(); n.buffer = buf; n.playbackRate.value = 0.9 + Math.random() * 0.2;
+    var hp = actx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 1100;
+    var pk = actx.createBiquadFilter(); pk.type = "peaking"; pk.frequency.value = 3800; pk.gain.value = 6; pk.Q.value = 0.8;
+    var g = actx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+    n.connect(hp); hp.connect(pk); pk.connect(g); g.connect(bus); n.start(t); n.stop(t + 0.13);
+    var o = actx.createOscillator(), og = actx.createGain(); o.type = "triangle";
+    o.frequency.setValueAtTime(230, t); o.frequency.exponentialRampToValueAtTime(165, t + 0.04);
+    og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime(v * 0.55, t + 0.002); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+    o.connect(og); og.connect(bus); o.start(t); o.stop(t + 0.08);
+  }
   function playDrumroll(ms){
     if (!soundOn || !actx || actx.state !== "running") return;
-    var t0 = actx.currentTime + 0.05, dur = ms / 1000, buf = noiseBuffer(0.08), t = t0, i = 0;
-    var master = actx.createGain(); master.gain.value = 0.9; master.connect(actx.destination);
+    var bus = drumBus(), t0 = actx.currentTime + 0.05, dur = ms / 1000, buf = noiseBuffer(0.14), t = t0, i = 0;
     while (t < t0 + dur){
-      var p = (t - t0) / dur;                          // 0 → 1 across the roll
-      var src = actx.createBufferSource(); src.buffer = buf;
-      var bp = actx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1700 + Math.random() * 500; bp.Q.value = 0.9;
-      var g = actx.createGain(), peak = (0.12 + 0.5 * p * p) * (i % 2 ? 0.8 : 1);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
-      src.connect(bp); bp.connect(g); g.connect(master); src.start(t); src.stop(t + 0.08);
-      t += 0.065 - 0.025 * p; i++;                     // speeds up towards the end
+      var p = (t - t0) / dur;                                   // 0 to 1 across the roll
+      var v = (0.12 + 0.75 * Math.pow(p, 1.7)) * (i % 2 ? 0.86 : 1) * (0.92 + Math.random() * 0.16);
+      snareHit(bus, t + (Math.random() - 0.5) * 0.004, v, buf);
+      t += 1 / (20 + 10 * p); i++;                               // 20 strokes a second, speeding up to 30
     }
+    // the sizzle of the snare wires under the roll
+    var wires = actx.createBufferSource(); wires.buffer = noiseBuffer(dur + 0.2);
+    var bp = actx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 5200; bp.Q.value = 0.6;
+    var wg = actx.createGain(); wg.gain.setValueAtTime(0.0001, t0); wg.gain.exponentialRampToValueAtTime(0.025, t0 + 0.3); wg.gain.exponentialRampToValueAtTime(0.12, t0 + dur);
+    wg.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.08);
+    wires.connect(bp); bp.connect(wg); wg.connect(bus); wires.start(t0); wires.stop(t0 + dur + 0.1);
+    // a low timpani swell underneath
+    var tm = actx.createOscillator(), tg = actx.createGain(); tm.type = "sine"; tm.frequency.value = 73;
+    var lfo = actx.createOscillator(), lg = actx.createGain(); lfo.frequency.value = 14; lg.gain.value = 0.35; lfo.connect(lg); lg.connect(tg.gain);
+    tg.gain.setValueAtTime(0.0001, t0); tg.gain.exponentialRampToValueAtTime(0.06, t0 + 0.5); tg.gain.exponentialRampToValueAtTime(0.5, t0 + dur);
+    tg.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.1);
+    tm.connect(tg); tg.connect(bus); tm.start(t0); lfo.start(t0); tm.stop(t0 + dur + 0.15); lfo.stop(t0 + dur + 0.15);
   }
   function playCrash(){
     if (!soundOn || !actx || actx.state !== "running") return;
-    var t = actx.currentTime + 0.01;
-    var src = actx.createBufferSource(); src.buffer = noiseBuffer(2.5);
-    var hp = actx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 3500;
-    var g = actx.createGain(); g.gain.setValueAtTime(0.7, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.4);
-    src.connect(hp); hp.connect(g); g.connect(actx.destination); src.start(t); src.stop(t + 2.5);
-    var o = actx.createOscillator(), og = actx.createGain();
-    o.type = "sine"; o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.5);
-    og.gain.setValueAtTime(0.9, t); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
-    o.connect(og); og.connect(actx.destination); o.start(t); o.stop(t + 0.75);
+    var bus = drumBus(), t = actx.currentTime + 0.01;
+    snareHit(bus, t, 1, noiseBuffer(0.14));                      // final accent
+    var src = actx.createBufferSource(); src.buffer = noiseBuffer(3);
+    var hp = actx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 4200;
+    var bp = actx.createBiquadFilter(); bp.type = "peaking"; bp.frequency.value = 7800; bp.gain.value = 8; bp.Q.value = 1.2;
+    var g = actx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.75, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.8);
+    src.connect(hp); hp.connect(bp); bp.connect(g); g.connect(bus); src.start(t); src.stop(t + 3);
+    var o = actx.createOscillator(), og = actx.createGain();       // bass drum
+    o.type = "sine"; o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.35);
+    og.gain.setValueAtTime(1, t); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+    o.connect(og); og.connect(bus); o.start(t); o.stop(t + 0.65);
   }
-  function winnerName(tag, cls, name, animate){
+  function paperSound(){
+    if (!soundOn || !actx || actx.state !== "running") return;
+    var t = actx.currentTime + 0.01, src = actx.createBufferSource(); src.buffer = noiseBuffer(0.9);
+    var bp = actx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.setValueAtTime(1800, t); bp.frequency.linearRampToValueAtTime(3200, t + 0.8); bp.Q.value = 1.4;
+    var g = actx.createGain(); g.gain.setValueAtTime(0.0001, t);
+    for (var k = 0; k < 8; k++){ var s = t + k * 0.09 + Math.random() * 0.03; g.gain.linearRampToValueAtTime(0.05 + Math.random() * 0.12, s); g.gain.linearRampToValueAtTime(0.01, s + 0.05); }
+    g.gain.linearRampToValueAtTime(0.0001, t + 0.85);
+    src.connect(bp); bp.connect(g); g.connect(actx.destination); src.start(t); src.stop(t + 0.9);
+  }
+  function winnerName(tag, cls, name, animate, offset){
     if (!animate) return el(tag, {class:cls, text:name});
-    var n = el(tag, {class:cls + " letters", "aria-label":name});
-    Array.from(name).forEach(function(ch, i){
-      n.appendChild(el("span", {class:"ltr", "aria-hidden":"true", style:"animation-delay:" + (i * LETTER_MS) + "ms", text:ch}));
+    var n = el(tag, {class:cls + " letters", "aria-label":name}), i = 0;
+    name.split(" ").forEach(function(word, wi){                 // keep each word together so long names wrap between words
+      if (wi) { n.appendChild(document.createTextNode(" ")); i++; }
+      var ws = el("span", {style:"white-space:nowrap", "aria-hidden":"true"});
+      Array.from(word).forEach(function(ch){ ws.appendChild(el("span", {class:"ltr", style:"animation-delay:" + ((offset || 0) + i * LETTER_MS) + "ms", text:ch})); i++; });
+      n.appendChild(ws);
     });
     return n;
   }
@@ -935,7 +1023,8 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       render();
       var names = ((state.config && state.config.revealed) || {})[catId] || [""];
       var longest = Math.max.apply(null, names.map(function(n){ return Array.from(n).length; }));
-      var ms = reduceMotion ? 0 : longest * LETTER_MS + 400;
+      var ms = reduceMotion ? 0 : (state.presenting ? ENV_MS : 0) + longest * LETTER_MS + 400;
+      if (state.presenting) setTimeout(paperSound, 350);
       startRevealSequence._t2 = setTimeout(function(){
         playCrash();
         if (state.presenting || location.hash === "#winners") confetti(220);
@@ -1688,19 +1777,23 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     var res = resFor(c.id);
     showEl.className = "show" + (state.pJust ? " just" : "");
     showEl.textContent = "";
-    showEl.appendChild(el("img", {src: HERO_SRC, alt:""}));
     showEl.appendChild(el("div", {class:"pcount", text:"Category " + (state.pIndex + 1) + " of " + list.length}));
     showEl.appendChild(el("h2", {class:"pcat", text:c.name}));
-    if (state.drum === c.id){
-      showEl.appendChild(el("p", {class:"psealed drumming", text:"And the Geoffie goes to…"}));
-    } else if (r && r.length){
-      r.forEach(function(w){ showEl.appendChild(winnerName("p", "pwin" + (r.length > 1 ? " many" : ""), w, state.letters === c.id)); });
-      if (r.length > 1) showEl.appendChild(el("p", {class:"ptie", text:"A tie! Joint winners."}));
+    var opening = state.letters === c.id, opened = r && r.length && !opening, drumming = state.drum === c.id;
+    var envCls = "penv" + (drumming ? " drumming" : "") + (opening ? (reduceMotion ? " opened" : " opening") : "") + (opened ? " opened" : "");
+    var card = el("div", {class:"env-card"});
+    if (r && r.length && (opening || opened)){
+      card.appendChild(el("small", {text: r.length > 1 ? "The winners are" : "The Geoffie goes to"}));
+      r.forEach(function(w){ card.appendChild(winnerName("p", "pwin" + (r.length > 1 ? " many" : "") + (w.length > 18 ? " long" : ""), w, opening && !reduceMotion, ENV_MS)); });
+      if (r.length > 1) card.appendChild(el("p", {class:"ptie", text:"A tie! Joint winners."}));
       var pnote = state.config.revealedNote && state.config.revealedNote[c.id];
-      if (pnote && state.letters !== c.id) showEl.appendChild(el("p", {class:"ptie", text:pnote}));
-    } else {
-      showEl.appendChild(el("p", {class:"psealed", text:"And the Geoffie goes to…"}));
+      if (pnote && opened) card.appendChild(el("p", {class:"ptie", text:pnote}));
     }
+    showEl.appendChild(el("div", {class:envCls, "aria-live":"polite"}, [
+      el("div", {class:"env-back"}), card, el("div", {class:"env-front"}), el("div", {class:"env-flap"}),
+      el("div", {class:"env-seal", "aria-hidden":"true", text:"G"})
+    ]));
+    if (!r || !r.length) showEl.appendChild(el("p", {class:"psealed" + (drumming ? " drumming" : ""), text:"And the Geoffie goes to…"}));
     if (state.isHost) showEl.appendChild(el("div", {class:"pkeys", text:"← → to move · Space to open · Esc to exit"}));
     var ctl = el("div", {class:"pctl"});
     ctl.appendChild(el("button", {class:"btn ghost small", type:"button", disabled: state.pIndex === 0, on:{click:function(){ goShow(-1); }}, text:"Previous"}));
