@@ -911,7 +911,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
 
   var HERO_SRC = document.querySelector(".hero img").src;
   /* ---------- Drumroll and slow reveal ---------- */
-  var DRUM_MS = 3600, LETTER_MS = 85, ENV_MS = 1900;   // ENV_MS: envelope opens and the card comes out
+  var DRUM_MS = 4200, LETTER_MS = 85, ENV_MS = 1900;   // ENV_MS: envelope opens and the card comes out
   var soundOn = true;
   try { soundOn = localStorage.getItem("geoffies-sound") !== "0"; } catch(e){}
   var actx = null;
@@ -937,8 +937,9 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     var cv = actx.createConvolver(); cv.buffer = roomIR; return cv;
   }
   function drumBus(){
-    var comp = actx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.connect(actx.destination);
-    var dry = actx.createGain(); dry.gain.value = 0.9; dry.connect(comp);
+    var comp = actx.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 3; comp.knee.value = 6;
+    var makeup = actx.createGain(); makeup.gain.value = 1.8; comp.connect(makeup); makeup.connect(actx.destination);
+    var dry = actx.createGain(); dry.gain.value = 1; dry.connect(comp);
     var wet = actx.createGain(); wet.gain.value = 0.22; var rv = room(); rv.connect(wet); wet.connect(comp);
     var bus = actx.createGain(); bus.connect(dry); bus.connect(rv);
     return bus;
@@ -946,13 +947,13 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
   // One snare stroke: a crack of filtered noise for the head and wires, plus a short pitched body
   function snareHit(bus, t, v, buf){
     var n = actx.createBufferSource(); n.buffer = buf; n.playbackRate.value = 0.9 + Math.random() * 0.2;
-    var hp = actx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 1100;
-    var pk = actx.createBiquadFilter(); pk.type = "peaking"; pk.frequency.value = 3800; pk.gain.value = 6; pk.Q.value = 0.8;
+    var hp = actx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 1700;
+    var pk = actx.createBiquadFilter(); pk.type = "peaking"; pk.frequency.value = 5200; pk.gain.value = 8; pk.Q.value = 0.9;
     var g = actx.createGain();
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
     n.connect(hp); hp.connect(pk); pk.connect(g); g.connect(bus); n.start(t); n.stop(t + 0.13);
     var o = actx.createOscillator(), og = actx.createGain(); o.type = "triangle";
-    o.frequency.setValueAtTime(230, t); o.frequency.exponentialRampToValueAtTime(165, t + 0.04);
+    o.frequency.setValueAtTime(340, t); o.frequency.exponentialRampToValueAtTime(250, t + 0.04);
     og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime(v * 0.55, t + 0.002); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
     o.connect(og); og.connect(bus); o.start(t); o.stop(t + 0.08);
   }
@@ -961,14 +962,14 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     var bus = drumBus(), t0 = actx.currentTime + 0.05, dur = ms / 1000, buf = noiseBuffer(0.14), t = t0, i = 0;
     while (t < t0 + dur){
       var p = (t - t0) / dur;                                   // 0 to 1 across the roll
-      var v = (0.12 + 0.75 * Math.pow(p, 1.7)) * (i % 2 ? 0.86 : 1) * (0.92 + Math.random() * 0.16);
+      var v = (0.3 + 0.7 * Math.pow(p, 1.5)) * (i % 2 ? 0.88 : 1) * (0.92 + Math.random() * 0.16);
       snareHit(bus, t + (Math.random() - 0.5) * 0.004, v, buf);
-      t += 1 / (20 + 10 * p); i++;                               // 20 strokes a second, speeding up to 30
+      t += 1 / (11 + 9 * p * p); i++;                            // 11 strokes a second, building to 20
     }
     // the sizzle of the snare wires under the roll
     var wires = actx.createBufferSource(); wires.buffer = noiseBuffer(dur + 0.2);
-    var bp = actx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 5200; bp.Q.value = 0.6;
-    var wg = actx.createGain(); wg.gain.setValueAtTime(0.0001, t0); wg.gain.exponentialRampToValueAtTime(0.025, t0 + 0.3); wg.gain.exponentialRampToValueAtTime(0.12, t0 + dur);
+    var bp = actx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 6500; bp.Q.value = 0.6;
+    var wg = actx.createGain(); wg.gain.setValueAtTime(0.0001, t0); wg.gain.exponentialRampToValueAtTime(0.04, t0 + 0.3); wg.gain.exponentialRampToValueAtTime(0.18, t0 + dur);
     wg.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.08);
     wires.connect(bp); bp.connect(wg); wg.connect(bus); wires.start(t0); wires.stop(t0 + dur + 0.1);
     // a low timpani swell underneath
@@ -1779,7 +1780,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     showEl.textContent = "";
     showEl.appendChild(el("div", {class:"pcount", text:"Category " + (state.pIndex + 1) + " of " + list.length}));
     showEl.appendChild(el("h2", {class:"pcat", text:c.name}));
-    var opening = state.letters === c.id, opened = r && r.length && !opening, drumming = state.drum === c.id;
+    var drumming = state.drum === c.id, opening = !drumming && state.letters === c.id, opened = r && r.length && !opening && !drumming;
     var envCls = "penv" + (drumming ? " drumming" : "") + (opening ? (reduceMotion ? " opened" : " opening") : "") + (opened ? " opened" : "");
     var card = el("div", {class:"env-card"});
     if (r && r.length && (opening || opened)){
@@ -1793,7 +1794,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       el("div", {class:"env-back"}), card, el("div", {class:"env-front"}), el("div", {class:"env-flap"}),
       el("div", {class:"env-seal", "aria-hidden":"true", text:"G"})
     ]));
-    if (!r || !r.length) showEl.appendChild(el("p", {class:"psealed" + (drumming ? " drumming" : ""), text:"And the Geoffie goes to…"}));
+    if (!r || !r.length || drumming) showEl.appendChild(el("p", {class:"psealed" + (drumming ? " drumming" : ""), text:"And the Geoffie goes to…"}));
     if (state.isHost) showEl.appendChild(el("div", {class:"pkeys", text:"← → to move · Space to open · Esc to exit"}));
     var ctl = el("div", {class:"pctl"});
     ctl.appendChild(el("button", {class:"btn ghost small", type:"button", disabled: state.pIndex === 0, on:{click:function(){ goShow(-1); }}, text:"Previous"}));
