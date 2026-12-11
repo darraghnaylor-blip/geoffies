@@ -416,6 +416,18 @@ footer.foot{position:relative}
 .show .penv ~ .psealed{margin-top:0}
 @media (prefers-reduced-motion:reduce){.penv.drumming{animation:none}}
 
+/* Coreen released scores */
+.cz-release{margin:0 0 1.6rem}
+.cz-you{display:flex;align-items:baseline;gap:.6rem;margin:0 0 1rem;flex-wrap:wrap}
+.cz-you b{font:700 3rem/1 "Fredoka","Jost",sans-serif;color:var(--qa)}
+.cz-you span{color:var(--muted);font-weight:500}
+.cz-table td,.cz-table th{padding:.5rem .6rem}
+.cz-table tr.me{background:color-mix(in srgb,var(--qa) 16%,transparent)}
+.cz-table tr.me th{color:var(--qa)}
+.cz-tot{font:700 1rem/1 "Fredoka","Jost",sans-serif;white-space:nowrap;text-align:right}
+.cz-chip.pts{background:var(--line);color:var(--ink)}
+.cz-chip.coreen{background:linear-gradient(135deg,#f0d17e,#c99a3c);color:#1b1108}
+
 /* Host */
 .host h1{font:700 2.4rem/1.1 "Bodoni Moda",serif;margin:2.5rem 0 .4rem}
 .host > p{color:var(--muted);margin:0 0 1.5rem}
@@ -1423,6 +1435,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     if (rnd && !mine[rnd]) wrap.appendChild(introPanel(rnd));
     else if (rnd) wrap.appendChild(czNote("🎉", rnd < 3 ? "You've played today's round. Come back tomorrow for round " + (rnd + 1) + "!" : "That's all three rounds done. Scores are revealed at the ceremony on Thursday."));
     else wrap.appendChild(czNote(st === "closed" ? "🔒" : "💤", st === "closed" ? "Coreen is closed. The winners are crowned at the ceremony." : "Coreen isn't open yet. Round 1 starts on Monday."));
+    if (!(state.config && state.config.quizBoard)) renderRelease(wrap);
     [3, 2, 1].forEach(function(r){ if (mine[r]) wrap.appendChild(roundSummary(r, mine[r], r === rnd)); });
     renderQuizBoard(wrap);
   }
@@ -1546,8 +1559,10 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     QUIZ_ROUNDS[r - 1].forEach(function(Q, i){
       var a = ans[i], li = el("li");
       li.appendChild(el("div", {class:"qq", text:"Q" + (i + 1) + ". " + Q.q}));
+      var relMe = myReleaseRow(), relPts = relMe && state.config.quizRelease.through >= r && relMe.row.per && relMe.row.per[r] ? relMe.row.per[r][i] : null;
       if (a && a.canon){
-        li.appendChild(el("div", {class:"aa"}, [el("span", {class:"cz-chip ok", text:"✓ RIGHT"}), el("span", {text:a.raw})]));
+        li.appendChild(el("div", {class:"aa"}, [el("span", {class:"cz-chip ok", text:"✓ RIGHT"}), el("span", {text:a.raw}),
+          relPts == null ? null : el("span", {class:"cz-chip " + (relPts === 0 ? "coreen" : "pts"), text: relPts === 0 ? "COREEN! 0 PTS" : relPts + " PTS"})]));
       } else {
         var tried = a && a.wrong && a.wrong.length ? a.wrong : [];
         li.appendChild(el("div", {class:"aa"}, [el("span", {class:"cz-chip no", text:"✗ 100 PTS"}),
@@ -1578,7 +1593,45 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     var head = isToday ? el("div", {class:"cz-done"}, [el("div", {class:"big", text:"Round " + r + " locked in!"}),
       el("p", {text: ok + " of " + n + " right. Your score is a secret until Thursday, when we find out who got a Coreen."})]) : null;
     return el("details", {class:"qz-round", "data-r":String(r), open: isToday ? true : null}, [
-      el("summary", {text:"Round " + r + " · " + ROUND_DAYS[r - 1] + " · " + ok + "/" + n + " right"}), head, ul]);
+      el("summary", {text:"Round " + r + " · " + ROUND_DAYS[r - 1] + " · " + ok + "/" + n + " right" + (function(){
+        var m = myReleaseRow(); return m && state.config.quizRelease.through >= r && m.row.rounds[r - 1] != null ? " · " + m.row.rounds[r - 1] + " points" : ""; })()}), head, ul]);
+  }
+  function myReleaseRow(){
+    var rel = state.config && state.config.quizRelease; if (!rel || !rel.board || !state.voterName) return null;
+    var me = normName(state.voterName), out = null;
+    rel.board.forEach(function(r, i){ if (!out && normName(r.name) === me) out = {row: r, rank: i + 1}; });
+    return out;
+  }
+  function ordinal(n){ var s = ["th","st","nd","rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+  function renderRelease(box){
+    var rel = state.config && state.config.quizRelease; if (!rel || !rel.board || !rel.board.length) return;
+    var mine = myReleaseRow(), n = rel.board.length, title = rel.through === 1 ? "Round 1 results are in!" : "Leaderboard after two rounds";
+    var card = el("div", {class:"cz-card cz-release"}, [el("h2", {text:title})]);
+    if (mine){
+      card.appendChild(el("div", {class:"cz-you"}, [
+        el("b", {text: ordinal(mine.rank)}), el("span", {text:"of " + n + " \u00b7 " + mine.row.total + " points so far" + (mine.rank === 1 ? ". You're top of the table!" : "")})]));
+    } else {
+      card.appendChild(el("p", {class:"hint", style:"margin:0 0 .8rem", text:"Lowest score is winning. Use the same name each day to appear here."}));
+    }
+    var showN = 10;
+    function row(r, i){
+      var isMe = mine && mine.rank === i + 1;
+      return el("tr", {class: isMe ? "me" : null}, [el("td", {text: ["\ud83e\udd47","\ud83e\udd48","\ud83e\udd49"][i] || String(i + 1)}),
+        el("th", {text: r.name + (isMe ? " (you)" : "")}),
+        el("td", {class:"hint", text: r.rounds.map(function(x, k){ return "R" + (k + 1) + ": " + (x == null ? "missed" : x); }).join("  ")}),
+        el("td", {class:"cz-tot", text: r.total + " pts"})]);
+    }
+    var tb = el("tbody");
+    rel.board.slice(0, showN).forEach(function(r, i){ tb.appendChild(row(r, i)); });
+    if (mine && mine.rank > showN){ tb.appendChild(el("tr", null, [el("td", {colspan:"4", class:"hint", text:"\u22ee"})])); tb.appendChild(row(mine.row, mine.rank - 1)); }
+    card.appendChild(el("div", {class:"tbl-wrap"}, [el("table", {class:"cz-table"}, [tb])]));
+    if (n > showN){
+      var all = el("tbody"); rel.board.forEach(function(r, i){ all.appendChild(row(r, i)); });
+      card.appendChild(el("details", {style:"margin-top:.6rem"}, [el("summary", {class:"cz-link", style:"display:inline-block", text:"See all " + n + " players"}),
+        el("div", {class:"tbl-wrap"}, [el("table", {class:"cz-table"}, [all])])]));
+    }
+    card.appendChild(el("p", {class:"hint", style:"margin:.8rem 0 0", text:"Still all to play for. The Coreen Champion is crowned on Thursday."}));
+    box.appendChild(card);
   }
   function renderQuizBoard(box){
     var board = state.config && state.config.quizBoard; if (!board || !board.length) return;
@@ -1600,6 +1653,20 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     });
     p.appendChild(seg);
     p.appendChild(el("div", {class:"row", style:"margin-top:1rem"}, [el("button", {class:"btn", type:"button", text:"Score Coreen", on:{click:function(){ scoreQuiz(); }}})]));
+    // releasing scores to players, a round at a time
+    var rel = state.config && state.config.quizRelease;
+    var relBox = el("div", {class:"mcat", style:"margin-top:1rem"}, [el("h3", {text:"Release scores to players"}),
+      el("p", {class:"hint", style:"margin:0 0 .6rem", text: rel
+        ? "Players can see the leaderboard after " + (rel.through === 1 ? "round 1" : "rounds 1 and 2") + ", released " + new Date(rel.at).toLocaleString() + ". To update it, press Score Coreen, then release again."
+        : "Press Score Coreen first, then release. Players see their points on each answer, plus the leaderboard so far. The final result stays secret until you open the Coreen Champion envelope."})]);
+    var relRow = el("div", {class:"row"});
+    [[1, "Release round 1 scores"], [2, "Release rounds 1 and 2"]].forEach(function(o){
+      relRow.appendChild(el("button", {class: rel && rel.through === o[0] ? "btn small" : "btn ghost small", type:"button", text:o[1], disabled: !qr,
+        title: qr ? "" : "Press Score Coreen first", on:{click:function(){ releaseQuiz(o[0]); }}}));
+    });
+    if (rel) relRow.appendChild(el("button", {class:"btn danger small", type:"button", text:"Hide scores", on:{click:function(){
+      var cfg = clone(state.config || {}); delete cfg.quizRelease; saveConfig(cfg, "Coreen scores hidden from players."); }}}));
+    relBox.appendChild(relRow); p.appendChild(relBox);
     if (qr){
       p.appendChild(el("p", {style:"margin:1rem 0 .4rem"}, [el("span", {class:"big", text:String(qr.players)}),
         (qr.players === 1 ? " player" : " players") + " across " + qr.roundsPlayed + (qr.roundsPlayed === 1 ? " round" : " rounds") + ", scored " + new Date(qr.at).toLocaleString()]));
@@ -1660,6 +1727,20 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     idle(); p.appendChild(row);
     return p;
   }
+  function releaseQuiz(n){
+    var qr = state.quizRes; if (!qr){ toast("Press Score Coreen first."); return; }
+    var board = qr.board.map(function(r){
+      var rounds = [], per = {}, total = 0;
+      for (var k = 1; k <= n; k++){
+        var s = r.rounds[k - 1]; rounds.push(s == null ? null : s); total += s == null ? 800 : s;
+        if (r.per && r.per[k]) per[k] = r.per[k];
+      }
+      return {name: r.name, rounds: rounds, per: per, total: total};
+    }).filter(function(r){ return r.rounds.some(function(x){ return x != null; }); })
+      .sort(function(a, b){ return a.total - b.total || a.name.localeCompare(b.name); });
+    var cfg = clone(state.config || {}); cfg.quizRelease = {through: n, at: Date.now(), board: board};
+    saveConfig(cfg, (n === 1 ? "Round 1" : "Rounds 1 and 2") + " scores released to players.");
+  }
   function saveAccept(msg){
     return state.db.doc(QUIZ_ACCEPT_PATH).set({qs: state.quizAccept || {}, dismissed: state.quizDismissed || {}}).then(function(){ toast(msg); scoreQuiz(true); })
       .catch(function(){ toast("That didn't save. Try again."); });
@@ -1701,10 +1782,11 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
           common.push({share: c[k] / N, n: c[k], N: N, label: k.charAt(0) === "+" ? (acc[r + "-" + qi] || {})[k.slice(1)] || k.slice(1) : k, q: Qs[qi].q});
         }); });
         rp.forEach(function(pl, pi){
-          var id = normName(pl.name), P = people[id] || (people[id] = {name: pl.name, rounds: [null, null, null], coreens: 0, wrong: 0});
+          var id = normName(pl.name), P = people[id] || (people[id] = {name: pl.name, rounds: [null, null, null], per: {}, coreens: 0, wrong: 0});
           var per = keyed[pi].map(function(k, qi){ return k ? (N > 1 ? Math.round(100 * (counts[qi][k] - 1) / (N - 1)) : 0) : 100; });
           for (var q = (pl.answers || []).length; q < Qs.length; q++) per[q] = 100;     // left part-way
           var sum = per.reduce(function(s, x){ return s + x; }, 0);
+          if (P.rounds[r - 1] == null || sum < P.rounds[r - 1]) P.per[r] = per;
           P.rounds[r - 1] = P.rounds[r - 1] == null ? sum : Math.min(P.rounds[r - 1], sum);
           P.coreens += per.filter(function(x, qi){ return x === 0 && keyed[pi][qi]; }).length;
           P.wrong += (pl.answers || []).reduce(function(s, a){ return s + ((a && a.wrong) ? a.wrong.length : 0); }, 0);
@@ -1713,7 +1795,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       var played = [1, 2, 3].filter(function(r){ return plays.some(function(d){ return d.round === r; }); });
       var board = Object.keys(people).map(function(id){
         var P = people[id];
-        return {name: P.name, rounds: P.rounds, coreens: P.coreens, wrong: P.wrong,
+        return {name: P.name, rounds: P.rounds, per: P.per, coreens: P.coreens, wrong: P.wrong,
           total: played.reduce(function(s, r){ return s + (P.rounds[r - 1] == null ? 800 : P.rounds[r - 1]); }, 0)};   // a missed round counts as 8 x 100
       }).sort(function(a, b){ return a.total - b.total || a.name.localeCompare(b.name); });
       var places = [], last = null;
