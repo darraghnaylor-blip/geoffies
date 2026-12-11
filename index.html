@@ -431,6 +431,16 @@ footer.foot{position:relative}
 .cz-chip.pts{background:var(--line);color:var(--ink)}
 .cz-chip.coreen{background:linear-gradient(135deg,#f0d17e,#c99a3c);color:#1b1108}
 
+/* Cheater alarm */
+.cheat{position:fixed;inset:0;z-index:150;display:grid;place-items:center;padding:1.2rem;background:rgba(120,0,0,.55);animation:cheatFlash .5s steps(2) 6}
+@keyframes cheatFlash{50%{background:rgba(255,30,30,.45)}}
+.cheat-card{background:var(--panel);border:3px solid #ff4d4d;border-radius:20px;padding:1.6rem 1.5rem;max-width:420px;text-align:center;box-shadow:0 0 60px rgba(255,60,60,.6);animation:czPop .35s cubic-bezier(.3,1.6,.5,1)}
+.cheat-light{font-size:3.4rem;animation:drum .12s linear infinite alternate}
+.cheat h2{font:700 2.4rem/1 "Fredoka","Jost",sans-serif;color:#ff5a5a;margin:.4rem 0 .6rem;letter-spacing:.04em}
+.cheat p{margin:0 0 .8rem}
+.cheat .cz-go{--qa:#ff6b6b;margin-top:.4rem}
+@media (prefers-reduced-motion:reduce){.cheat,.cheat-light,.cheat-card{animation:none}}
+
 /* Host */
 .host h1{font:700 2.4rem/1.1 "Bodoni Moda",serif;margin:2.5rem 0 .4rem}
 .host > p{color:var(--muted);margin:0 0 1.5rem}
@@ -1508,7 +1518,8 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       el("div", {class:"cz-qtop"}, [el("div", null, [dots, el("div", {class:"cz-round", text:"Round " + qp.r + " · Question " + (i + 1) + " of " + Qs.length})]), clock]),
       card]));
     setTimeout(function(){ inp.focus(); }, 30);
-    var t0 = Date.now(), ended = false, wrong = [];
+    var t0 = Date.now(), ended = false, wrong = [], away = 0;
+    qp.onAway = function(){ if (!ended){ away++; cheaterAlarm(); } };
     var unlucky = [["UNLUCKY!", "Try again!"], ["NOPE!", "Unlucky, have another go."], ["WRONG!", "So close. Or not. Try again!"], ["NOT QUITE!", "Keep guessing!"], ["UNLUCKY!", "The clock's still ticking…"]];
     qp.tick = setInterval(function(){
       var left = Math.max(0, QUIZ_SECS - (Date.now() - t0) / 1000);
@@ -1530,7 +1541,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     }
     function finish(canon, raw){
       if (ended) return; ended = true; clearInterval(qp.tick);
-      qp.answers.push({raw: raw, canon: canon, wrong: wrong.slice(0, 20), timedOut: !canon, ms: Date.now() - t0});
+      qp.answers.push({raw: raw, canon: canon, wrong: wrong.slice(0, 20), timedOut: !canon, ms: Date.now() - t0, away: away});
       var last = qp.answers.length === Qs.length;
       saveProgress(last);
       inp.disabled = true; lock.disabled = true; msg.textContent = ""; inp.classList.remove("shake");
@@ -1547,6 +1558,36 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
         } else { qp.i++; showQuestion(); }
       }, 1800);
     }
+  }
+  // Cheater alarm: leaving the tab mid-question
+  var leftAt = 0;
+  document.addEventListener("visibilitychange", function(){
+    if (!qp || !qp.onAway) return;
+    if (document.hidden) leftAt = Date.now();
+    else if (leftAt){ var gone = Date.now() - leftAt; leftAt = 0; if (gone > 400) qp.onAway(); }
+  });
+  function siren(){
+    if (!audioOK()) return;
+    var t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+    o.type = "square"; g.gain.value = 0.07;
+    for (var k = 0; k < 4; k++){ o.frequency.setValueAtTime(880, t + k * 0.5); o.frequency.linearRampToValueAtTime(1320, t + k * 0.5 + 0.25); o.frequency.linearRampToValueAtTime(880, t + k * 0.5 + 0.5); }
+    g.gain.setValueAtTime(0.07, t + 1.9); g.gain.linearRampToValueAtTime(0.0001, t + 2);
+    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 2.05);
+  }
+  function cheaterAlarm(){
+    var old = document.getElementById("cheat"); if (old) old.remove();
+    var lines = ["Were you Googling that?", "Geoff saw that.", "Back so soon? Find anything useful?", "This incident has been logged. (It really has.)"];
+    var n = (cheaterAlarm.n = (cheaterAlarm.n || 0) + 1);
+    var box = el("div", {class:"cheat", id:"cheat", role:"alertdialog", "aria-modal":"true", "aria-labelledby":"cheatT"}, [
+      el("div", {class:"cheat-card"}, [
+        el("div", {class:"cheat-light", "aria-hidden":"true", text:"\ud83d\udea8"}),
+        el("h2", {id:"cheatT", text:"CHEATER ALARM"}),
+        el("p", {text: lines[(n - 1) % lines.length]}),
+        el("p", {class:"hint", text:"You left the Coreen tab mid-question" + (n > 1 ? " (" + n + " times now)" : "") + ". The clock kept ticking, and the host can see it."}),
+        el("button", {class:"cz-go", type:"button", text:"I was checking Slack, honest", on:{click:function(){ box.remove(); var i = document.getElementById("qzIn"); if (i) i.focus(); }}})
+      ])]);
+    document.body.appendChild(box); box.querySelector("button").focus(); siren();
+    setTimeout(function(){ if (box.isConnected) box.remove(); }, 6000);
   }
   function lockUnfinished(r){
     var d = myRounds()[r]; if (!d || d.done) return;
@@ -1676,7 +1717,8 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       var tb = el("tbody");
       qr.board.forEach(function(r, i){
         tb.appendChild(el("tr", null, [el("td", {text:String(i + 1)}), el("th", {text:r.name}), el("td", {text:r.total + " pts"}),
-          el("td", {class:"hint", text: r.rounds.map(function(x, k){ return "R" + (k + 1) + ": " + (x == null ? "–" : x); }).join("  ")})]));
+          el("td", {class:"hint", text: r.rounds.map(function(x, k){ return "R" + (k + 1) + ": " + (x == null ? "–" : x); }).join("  ")}),
+          el("td", {text: r.away ? "\ud83d\udea8 left tab " + r.away + "\u00d7" : "", style:"color:var(--danger);white-space:nowrap"})]));
       });
       p.appendChild(el("div", {class:"tbl-wrap"}, [el("table", null, [tb])]));
       var aw = el("ul", {class:"mlist", style:"margin-top:1rem"});
@@ -1785,7 +1827,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
           common.push({share: c[k] / N, n: c[k], N: N, label: k.charAt(0) === "+" ? (acc[r + "-" + qi] || {})[k.slice(1)] || k.slice(1) : k, q: Qs[qi].q});
         }); });
         rp.forEach(function(pl, pi){
-          var id = normName(pl.name), P = people[id] || (people[id] = {name: pl.name, rounds: [null, null, null], per: {}, coreens: 0, wrong: 0});
+          var id = normName(pl.name), P = people[id] || (people[id] = {name: pl.name, rounds: [null, null, null], per: {}, coreens: 0, wrong: 0, away: 0});
           var per = keyed[pi].map(function(k, qi){ return k ? (N > 1 ? Math.round(100 * (counts[qi][k] - 1) / (N - 1)) : 0) : 100; });
           for (var q = (pl.answers || []).length; q < Qs.length; q++) per[q] = 100;     // left part-way
           var sum = per.reduce(function(s, x){ return s + x; }, 0);
@@ -1793,12 +1835,13 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
           P.rounds[r - 1] = P.rounds[r - 1] == null ? sum : Math.min(P.rounds[r - 1], sum);
           P.coreens += per.filter(function(x, qi){ return x === 0 && keyed[pi][qi]; }).length;
           P.wrong += (pl.answers || []).reduce(function(s, a){ return s + ((a && a.wrong) ? a.wrong.length : 0); }, 0);
+          P.away += (pl.answers || []).reduce(function(s, a){ return s + ((a && a.away) || 0); }, 0);
         });
       });
       var played = [1, 2, 3].filter(function(r){ return plays.some(function(d){ return d.round === r; }); });
       var board = Object.keys(people).map(function(id){
         var P = people[id];
-        return {name: P.name, rounds: P.rounds, per: P.per, coreens: P.coreens, wrong: P.wrong,
+        return {name: P.name, rounds: P.rounds, per: P.per, coreens: P.coreens, wrong: P.wrong, away: P.away,
           total: played.reduce(function(s, r){ return s + (P.rounds[r - 1] == null ? 800 : P.rounds[r - 1]); }, 0)};   // a missed round counts as 8 x 100
       }).sort(function(a, b){ return a.total - b.total || a.name.localeCompare(b.name); });
       var places = [], last = null;
