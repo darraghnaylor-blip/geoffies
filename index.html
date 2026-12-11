@@ -1723,13 +1723,16 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     if (qr){
       p.appendChild(el("p", {style:"margin:1rem 0 .4rem"}, [el("span", {class:"big", text:String(qr.players)}),
         (qr.players === 1 ? " player" : " players") + " across " + qr.roundsPlayed + (qr.roundsPlayed === 1 ? " round" : " rounds") + ", scored " + new Date(qr.at).toLocaleString()]));
-      var tb = el("tbody");
-      qr.board.forEach(function(r, i){
-        tb.appendChild(el("tr", null, [el("td", {text:String(i + 1)}), el("th", {text:r.name}), el("td", {text:r.total + " pts"}),
-          el("td", {class:"hint", text: r.rounds.map(function(x, k){ return "R" + (k + 1) + ": " + (x == null ? "–" : x); }).join("  ")}),
+      p.appendChild(coreenViewPicker());
+      var view = coreenView(), rowsV = coreenRows(qr, view), tb = el("tbody"), place = 0, lastS = null;
+      if (!rowsV.length) p.appendChild(el("p", {class:"hint", text:"Nobody has played round " + view + " yet."}));
+      rowsV.forEach(function(r, i){
+        if (r.score !== lastS){ place = i + 1; lastS = r.score; }
+        tb.appendChild(el("tr", null, [el("td", {text:String(place)}), el("th", {text:r.name}), el("td", {text:r.score + " pts"}),
+          el("td", {class:"hint", text: view === "t" ? r.src.rounds.map(function(x, k){ return "R" + (k + 1) + ": " + (x == null ? "–" : x); }).join("  ") : ""}),
           el("td", {text: r.away ? "\ud83d\udea8 left tab " + r.away + "\u00d7" : "", style:"color:var(--danger);white-space:nowrap"})]));
       });
-      p.appendChild(el("div", {class:"tbl-wrap"}, [el("table", null, [tb])]));
+      if (rowsV.length) p.appendChild(el("div", {class:"tbl-wrap"}, [el("table", null, [tb])]));
       var aw = el("ul", {class:"mlist", style:"margin-top:1rem"});
       COREEN_AWARDS.forEach(function(a){ var w = (qr.awards[a.id] || {}).winners || []; aw.appendChild(el("li", null, [el("b", {text:a.name + ": "}), el("span", {text: w.join(", ") || "–"})])); });
       p.appendChild(aw);
@@ -1836,7 +1839,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
           common.push({share: c[k] / N, n: c[k], N: N, label: k.charAt(0) === "+" ? (acc[r + "-" + qi] || {})[k.slice(1)] || k.slice(1) : k, q: Qs[qi].q});
         }); });
         rp.forEach(function(pl, pi){
-          var id = normName(pl.name), P = people[id] || (people[id] = {name: pl.name, rounds: [null, null, null], per: {}, coreens: 0, wrong: 0, away: 0});
+          var id = normName(pl.name), P = people[id] || (people[id] = {name: pl.name, rounds: [null, null, null], per: {}, coreens: 0, wrong: 0, away: 0, awayR: [0, 0, 0]});
           var per = keyed[pi].map(function(k, qi){ return k ? (N > 1 ? Math.round(100 * (counts[qi][k] - 1) / (N - 1)) : 0) : 100; });
           for (var q = (pl.answers || []).length; q < Qs.length; q++) per[q] = 100;     // left part-way
           var sum = per.reduce(function(s, x){ return s + x; }, 0);
@@ -1844,13 +1847,14 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
           P.rounds[r - 1] = P.rounds[r - 1] == null ? sum : Math.min(P.rounds[r - 1], sum);
           P.coreens += per.filter(function(x, qi){ return x === 0 && keyed[pi][qi]; }).length;
           P.wrong += (pl.answers || []).reduce(function(s, a){ return s + ((a && a.wrong) ? a.wrong.length : 0); }, 0);
-          P.away += (pl.answers || []).reduce(function(s, a){ return s + ((a && a.away) || 0); }, 0);
+          var aw = (pl.answers || []).reduce(function(s, a){ return s + ((a && a.away) || 0); }, 0);
+          P.away += aw; P.awayR[r - 1] += aw;
         });
       });
       var played = [1, 2, 3].filter(function(r){ return plays.some(function(d){ return d.round === r; }); });
       var board = Object.keys(people).map(function(id){
         var P = people[id];
-        return {name: P.name, rounds: P.rounds, per: P.per, coreens: P.coreens, wrong: P.wrong, away: P.away,
+        return {name: P.name, rounds: P.rounds, per: P.per, coreens: P.coreens, wrong: P.wrong, away: P.away, awayR: P.awayR,
           total: played.reduce(function(s, r){ return s + (P.rounds[r - 1] == null ? 800 : P.rounds[r - 1]); }, 0)};   // a missed round counts as 8 x 100
       }).sort(function(a, b){ return a.total - b.total || a.name.localeCompare(b.name); });
       var places = [], last = null;
@@ -2138,13 +2142,31 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     HOST_TABS.forEach(function(t){ box.appendChild(panes[t[0]]); });
   }
   // Coreen: who keeps leaving the tab mid-question
+  try { var _cv = localStorage.getItem("geoffies-coreenview"); if (_cv) state.coreenView = _cv === "t" ? "t" : +_cv; } catch(e){}
+  function coreenView(){ var v = state.coreenView; return v === 1 || v === 2 || v === 3 ? v : "t"; }
+  function coreenRows(qr, v){
+    if (v === "t") return qr.board.map(function(r){ return {name:r.name, score:r.total, away:r.away || 0, src:r}; });
+    return qr.board.filter(function(r){ return r.rounds[v - 1] != null; }).map(function(r){
+      return {name:r.name, score:r.rounds[v - 1], away: r.awayR ? (r.awayR[v - 1] || 0) : 0, src:r};
+    }).sort(function(a, b){ return a.score - b.score || a.name.localeCompare(b.name); });
+  }
+  function coreenViewPicker(){
+    var v = coreenView(), row = el("div", {class:"row", style:"margin:.8rem 0 .6rem"});
+    [[1, "Round 1"], [2, "Round 2"], [3, "Round 3"], ["t", "Total"]].forEach(function(o){
+      row.appendChild(el("button", {class: v === o[0] ? "btn small" : "btn ghost small", type:"button", "aria-pressed": v === o[0] ? "true" : "false", text:o[1],
+        on:{click:function(){ state.coreenView = o[0]; try { localStorage.setItem("geoffies-coreenview", String(o[0])); } catch(e){} renderHost(); }}}));
+    });
+    return row;
+  }
   function cheaterPanel(){
     var p = el("div", {class:"panel"}, [el("h2", {text:"\ud83d\udea8 Cheater watch"}),
       el("p", {class:"hint", style:"margin:0 0 .8rem", text:"How many times each player left the Coreen tab in the middle of a question. Press Score Coreen to update. Perfect material for calling people out on Thursday."})]);
     var qr = state.quizRes;
     if (!qr){ p.appendChild(el("p", {class:"hint", text:"Press Score Coreen to see who's been wandering off."})); return p; }
-    var rows = qr.board.filter(function(r){ return r.away > 0; }).sort(function(a, b){ return b.away - a.away || a.name.localeCompare(b.name); });
-    if (!rows.length){ p.appendChild(el("p", {class:"hint", text:"Nobody has left the tab mid-question. A suspiciously honest office."})); return p; }
+    p.appendChild(coreenViewPicker());
+    var view = coreenView();
+    var rows = coreenRows(qr, view).filter(function(r){ return r.away > 0; }).sort(function(a, b){ return b.away - a.away || a.name.localeCompare(b.name); });
+    if (!rows.length){ p.appendChild(el("p", {class:"hint", text:"Nobody left the tab mid-question" + (view === "t" ? "" : " in round " + view) + ". A suspiciously honest office."})); return p; }
     var tb = el("tbody");
     rows.forEach(function(r, i){
       var tag = i === 0 ? "Chief suspect" : (r.away >= 5 ? "Serial wanderer" : (r.away >= 3 ? "Very curious" : "Just checking Slack"));
@@ -2154,7 +2176,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     });
     p.appendChild(el("div", {class:"tbl-wrap"}, [el("table", null, [tb])]));
     var total = rows.reduce(function(s, r){ return s + r.away; }, 0);
-    p.appendChild(el("p", {class:"hint", style:"margin:.8rem 0 0", text: rows.length + (rows.length === 1 ? " person" : " people") + " left the tab " + total + " times in total."}));
+    p.appendChild(el("p", {class:"hint", style:"margin:.8rem 0 0", text: rows.length + (rows.length === 1 ? " person" : " people") + " left the tab " + total + " times " + (view === "t" ? "in total." : "in round " + view + ".")}));
     return p;
   }
   function typing(){ var a = document.activeElement; return !!(a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA") && document.getElementById("v-host").contains(a)); }
