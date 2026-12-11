@@ -441,6 +441,14 @@ footer.foot{position:relative}
 .cheat .cz-go{--qa:#ff6b6b;margin-top:.4rem}
 @media (prefers-reduced-motion:reduce){.cheat,.cheat-light,.cheat-card{animation:none}}
 
+/* Host inner tabs */
+.htabs{display:flex;gap:.4rem;margin:0 0 1.2rem;border-bottom:1px solid var(--line);position:sticky;top:calc(env(safe-area-inset-top,0px) + 58px);z-index:4;background:var(--bg);padding-top:.4rem}
+.htab{appearance:none;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);font:600 1rem/1 "Jost",sans-serif;padding:.75rem 1rem;cursor:pointer;margin-bottom:-1px}
+.htab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--gold)}
+.htab:hover{color:var(--ink)}
+.hpane[hidden]{display:none}
+@media (max-width:480px){.htab{padding:.7rem .6rem;font-size:.95rem}}
+
 /* Host */
 .host h1{font:700 2.4rem/1.1 "Bodoni Moda",serif;margin:2.5rem 0 .4rem}
 .host > p{color:var(--muted);margin:0 0 1.5rem}
@@ -2098,6 +2106,55 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     ]));
     cp.appendChild(el("p", {class:"hint", text:"Renaming a nominee after people have voted means their old votes won't count for the new name."}));
     box.appendChild(cp);
+    hostTabs(box);
+  }
+  // Split the Host page into three inner tabs
+  var HOST_TABS = [["awards", "Awards", "\ud83c\udfac"], ["voting", "Voting", "\ud83d\uddf3\ufe0f"], ["coreen", "Coreen", "\ud83c\udfaf"]];
+  try { state.hostTab = localStorage.getItem("geoffies-hosttab") || "awards"; } catch(e){ state.hostTab = "awards"; }
+  function hostTabs(box){
+    var groups = {awards: [], voting: [], coreen: []};
+    Array.prototype.slice.call(box.querySelectorAll(":scope > .panel")).forEach(function(pn){
+      var t = (pn.querySelector("h2") || {}).textContent || "";
+      if (/^Coreen/.test(t)) groups.coreen.push(pn);
+      else if (/^Voting|^Voting opens|^Voting closed/.test(t)) groups.awards.push(pn);
+      else groups.voting.push(pn);
+    });
+    groups.coreen.push(cheaterPanel());
+    var bar = el("div", {class:"htabs", role:"tablist"});
+    var panes = {};
+    HOST_TABS.forEach(function(t){
+      var pane = el("div", {class:"hpane", role:"tabpanel", id:"hpane-" + t[0], hidden: state.hostTab !== t[0]});
+      groups[t[0]].forEach(function(pn){ pane.appendChild(pn); });
+      panes[t[0]] = pane;
+      bar.appendChild(el("button", {class:"htab", type:"button", role:"tab", "aria-selected": state.hostTab === t[0] ? "true" : "false", "aria-controls":"hpane-" + t[0],
+        on:{click:function(){
+          state.hostTab = t[0]; try { localStorage.setItem("geoffies-hosttab", t[0]); } catch(e){}
+          Array.prototype.forEach.call(bar.children, function(b){ b.setAttribute("aria-selected", b === this ? "true" : "false"); }, this);
+          Object.keys(panes).forEach(function(k){ panes[k].hidden = k !== t[0]; });
+        }}}, [el("span", {"aria-hidden":"true", text:t[2]}), " " + t[1]]));
+    });
+    box.appendChild(bar);
+    HOST_TABS.forEach(function(t){ box.appendChild(panes[t[0]]); });
+  }
+  // Coreen: who keeps leaving the tab mid-question
+  function cheaterPanel(){
+    var p = el("div", {class:"panel"}, [el("h2", {text:"\ud83d\udea8 Cheater watch"}),
+      el("p", {class:"hint", style:"margin:0 0 .8rem", text:"How many times each player left the Coreen tab in the middle of a question. Press Score Coreen to update. Perfect material for calling people out on Thursday."})]);
+    var qr = state.quizRes;
+    if (!qr){ p.appendChild(el("p", {class:"hint", text:"Press Score Coreen to see who's been wandering off."})); return p; }
+    var rows = qr.board.filter(function(r){ return r.away > 0; }).sort(function(a, b){ return b.away - a.away || a.name.localeCompare(b.name); });
+    if (!rows.length){ p.appendChild(el("p", {class:"hint", text:"Nobody has left the tab mid-question. A suspiciously honest office."})); return p; }
+    var tb = el("tbody");
+    rows.forEach(function(r, i){
+      var tag = i === 0 ? "Chief suspect" : (r.away >= 5 ? "Serial wanderer" : (r.away >= 3 ? "Very curious" : "Just checking Slack"));
+      tb.appendChild(el("tr", null, [el("td", {text: i === 0 ? "\ud83d\udea8" : String(i + 1)}), el("th", {text:r.name}),
+        el("td", {style:"color:var(--danger);font-weight:600;white-space:nowrap", text: r.away + (r.away === 1 ? " time" : " times")}),
+        el("td", {class:"hint", text:tag})]));
+    });
+    p.appendChild(el("div", {class:"tbl-wrap"}, [el("table", null, [tb])]));
+    var total = rows.reduce(function(s, r){ return s + r.away; }, 0);
+    p.appendChild(el("p", {class:"hint", style:"margin:.8rem 0 0", text: rows.length + (rows.length === 1 ? " person" : " people") + " left the tab " + total + " times in total."}));
+    return p;
   }
   function typing(){ var a = document.activeElement; return !!(a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA") && document.getElementById("v-host").contains(a)); }
   function renderLock(box){
@@ -2370,7 +2427,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
           if (R() < .22) wrong.push(pick(wrongPool));
           if (R() < .07){ wrong.push(pick(wrongPool)); return {raw:"", canon:null, wrong: wrong, timedOut:true, ms:30000}; }
           var a = weighted(opts, w);
-          return {raw: R() < .3 ? a[0].toLowerCase() : a[0], canon: a[0], wrong: wrong, timedOut:false, ms: 3000 + Math.floor(R() * 20000)};
+          return {raw: R() < .3 ? a[0].toLowerCase() : a[0], canon: a[0], wrong: wrong, timedOut:false, ms: 3000 + Math.floor(R() * 20000), away: R() < .06 ? 1 + Math.floor(R() * 2) : 0};
         });
         DB["quiz/" + id + "_" + r] = {name: name, round: r, startedAt: NOW - (3 - r) * 864e5, done: true, answers: answers};
       });
