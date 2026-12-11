@@ -554,7 +554,8 @@ const SETUP = {
     appId: "1:788510721499:web:14c39d21c1579a5e4013fe"
   },
   // The email address you'll use to sign in to the Host page.
-  hostEmail: "darraghnaylor@gmail.com"
+  hostEmail: "darraghnaylor@gmail.com",
+  hostEmails: ["darraghnaylor@gmail.com", "alan.barnewell@onecore.ie"]
 };
 /* ===================================================================== */
 
@@ -2169,7 +2170,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     var form = el("form", {class:"lock", on:{submit:function(e){
       e.preventDefault(); err.textContent = ""; btn.disabled = true;
       signInWithEmailAndPassword(state.auth, em.value.trim(), pw.value).then(function(cred){
-        if ((cred.user.email || "").toLowerCase() !== SETUP.hostEmail.toLowerCase()){
+        if (SETUP.hostEmails.indexOf((cred.user.email || "").toLowerCase()) < 0){
           err.textContent = "That account isn't the host account."; return signOut(state.auth);
         }
       }).catch(function(){
@@ -2507,7 +2508,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     }
     state.authError = false;
     state.uid = u.uid;
-    state.isHost = !u.isAnonymous && (u.email || "").toLowerCase() === SETUP.hostEmail.toLowerCase();
+    state.isHost = !u.isAnonymous && SETUP.hostEmails.indexOf((u.email || "").toLowerCase()) >= 0;
     state.savedBallot = null; state.ballot = {}; state.results = null; state.merges = {};
     if (state.unsubBallots){ state.unsubBallots(); state.unsubBallots = null; } state.ballotCount = null; hostDraft = null;
     document.getElementById("v-host").textContent = "";
