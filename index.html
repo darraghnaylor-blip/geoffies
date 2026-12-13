@@ -297,7 +297,7 @@ footer.foot{position:relative}
 .cz-row input{flex:1;min-width:200px;font:500 1.25rem/1.2 "Jost",sans-serif;padding:.85rem 1.1rem;border-radius:999px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
 .cz-row input:focus{outline:none;border-color:var(--qa);box-shadow:0 0 0 4px color-mix(in srgb,var(--qa) 25%,transparent)}
 .cz-row input.shake{animation:qshake .4s;border-color:var(--qno)}
-.cz-msg{min-height:2.4rem;margin-top:.9rem;display:flex;align-items:center;gap:.6rem}
+.cz-msg{min-height:2.4rem;margin-top:.9rem;display:flex;flex-wrap:wrap;align-items:center;gap:.6rem}
 .cz-stampbig{font:700 1.1rem/1 "Fredoka","Jost",sans-serif;letter-spacing:.04em;color:var(--qno);border:3px solid var(--qno);border-radius:8px;padding:.35rem .6rem;transform:rotate(-6deg);animation:czStamp .35s cubic-bezier(.3,1.8,.5,1)}
 @keyframes czStamp{from{transform:rotate(-6deg) scale(2.2);opacity:0}to{transform:rotate(-6deg) scale(1);opacity:1}}
 .cz-msg span{color:var(--muted)}
@@ -424,6 +424,7 @@ footer.foot{position:relative}
 .cz-query{display:block;margin:.8rem auto 0;font:600 1rem/1.2 "Fredoka","Jost",sans-serif;padding:.7rem 1.1rem;border-radius:999px;border:2px dashed var(--qa);background:transparent;color:var(--qa);cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cz-query:hover{background:rgba(255,255,255,.06)}
 .cz-query[hidden]{display:none}
+.cz-quip{display:block;flex-basis:100%;margin-top:.35rem;font-style:italic;opacity:.85;font-size:.95rem}
 .cz-qhint{font-size:.82rem;opacity:.7;margin:.8rem 0 0;text-align:center}
 .cz-result.rev{background:color-mix(in srgb,var(--qa) 14%,var(--panel));border:2px solid var(--qa)}.cz-result.rev b{color:var(--qa)}
 .cz-race-box{margin:0 0 1.2rem}
@@ -1530,6 +1531,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       o.connect(g); g.connect(actx.destination); o.start(s); o.stop(s + 0.3);
     });
   }
+  var WRONG_QUIPS = ["Really? You thought that was right?", "Bold. Wrong, but bold.", "That's a no from the client.", "Lovely idea. Wrong brief.", "We'll park that one.", "Let's take that offline.", "Not quite on-brand.", "That wouldn't get past legal.", "Round two of amends incoming.", "The client has fed back: no.", "Strong concept. Zero relevance.", "Back to the drawing board, so.", "Ah here.", "Go way outta that.", "Not a hope.", "Would you stop.", "You're some tulip.", "Grand job. Except it's wrong.", "Your mammy would be proud. The scoreboard isn't.", "That's a Friday afternoon answer.", "Sure look, you tried.", "That's one for the reject pile.", "Can we make it pop? Can we make it right?", "Make the logo bigger won't fix this one.", "Did you even read the brief?", "That's going straight in the blooper reel.", "Swing and a miss.", "Not in the brand guidelines.", "Ctrl+Z that.", "That answer needs a few more rounds of amends.", "Bless your heart.", "Points for confidence. None for accuracy.", "Even the intern knew that one.", "That's not it, chief.", "Cracking answer. Different question.", "Close-ish. Not really.", "Somewhere, a strategist is crying.", "Have you been at the Christmas party already?", "That's a big no from the account team.", "Let's circle back when you know.", "Love the energy. Hate the answer.", "We'll put that in the 'maybe next year' folder.", "That's not going in the case study.", "No amount of retouching will save that.", "Would that be in the deck? It would not.", "Stick that in the 'learnings' slide.", "That idea died in the WIP.", "Someone needs a coffee.", "Ye have notions.", "Mother of God.", "That's a howler.", "Was that a typo or a cry for help?", "The focus group hated it.", "That's not even in the long list.", "Bit of a hail Mary, that.", "Not even close, but fair play.", "Tell that to the Effies jury.", "Classic case of 'just ship it'.", "Did ChatGPT write that?", "Absolutely not, and I mean that kindly.", "That's a 'per my last email' answer.", "We'll need that in the morning. Correct, this time.", "Gas. Wrong, but gas.", "That one's on the cutting room floor.", "Shocking. Absolutely shocking.", "Not quite, Galway Girl.", "Try again, it's not a pitch.", "Your call-to-action: try again.", "Brief said 'right answer'. Just saying.", "Ah, you're only messing."];
   function showQuestion(){
     var box = document.getElementById("v-quiz"), i = qp.i, Qs = QUIZ_ROUNDS[qp.r - 1], Q = Qs[i];
     box.textContent = ""; box.className = "view r" + qp.r; window.scrollTo(0, 0);
@@ -1572,6 +1574,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       wrong.push(raw); blip(false);
       var u = unlucky[(wrong.length - 1) % unlucky.length];
       msg.textContent = ""; msg.appendChild(el("b", {class:"cz-stampbig", text:u[0]})); msg.appendChild(el("span", {text:u[1]}));
+      msg.appendChild(el("em", {class:"cz-quip", text:WRONG_QUIPS[Math.floor(Math.random() * WRONG_QUIPS.length)]}));
       tries.appendChild(el("s", {text:raw}));
       qbtn.hidden = false; qbtn.textContent = "\ud83d\ude4b Query \u201c" + raw + "\u201d and move on";
       inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
@@ -1646,6 +1649,8 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
   function roundSummary(r, d, isToday){
     var ans = d.answers || [], ok = ans.filter(function(a){ return a && a.canon; }).length, n = QUIZ_ROUNDS[r - 1].length;
     var appeals = (state.quizAppeals || {})[r] || {};
+    var verdict = ((state.config && state.config.quizVerdicts) || {})[state.uid + "_" + r] || {};
+    ok += Object.keys(verdict).filter(function(k){ return verdict[k] === "a"; }).length;
     var ul = el("ul", {class:"cz-ans"});
     QUIZ_ROUNDS[r - 1].forEach(function(Q, i){
       var a = ans[i], li = el("li");
@@ -1659,7 +1664,11 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
         if (appeals[i] == null) li.appendChild(el("div", {class:"aa"}, [el("span", {class:"cz-chip no", text:"✗ 0 PTS"}),
           el("span", {text: tried.length ? "You tried: " + tried.join(", ") : (a ? "No answer before the clock ran out" : "Not answered")})]));
         if (appeals[i] != null){
-          li.appendChild(el("div", {class:"aa"}, [el("span", {class:"cz-chip rev", text:"⏳ UNDER REVIEW"}), el("span", {text:"You queried “" + appeals[i] + "”. The host will check it."})]));
+          var v = verdict[i];
+          if (v === "a") li.appendChild(el("div", {class:"aa"}, [el("span", {class:"cz-chip ok", text:"\u2713 QUERY ACCEPTED"}), el("span", {text:appeals[i]}),
+            relPts == null ? null : el("span", {class:"cz-chip " + (relPts === 100 ? "coreen" : "pts"), text: relPts === 100 ? "COREEN! 100 PTS" : relPts + " PTS"})]));
+          else if (v === "r") li.appendChild(el("div", {class:"aa"}, [el("span", {class:"cz-chip no", text:"\u2717 QUERY REJECTED \u00b7 0 PTS"}), el("span", {text:"\u201c" + appeals[i] + "\u201d didn't make the cut."})]));
+          else li.appendChild(el("div", {class:"aa"}, [el("span", {class:"cz-chip rev", text:"\u23f3 UNDER REVIEW"}), el("span", {text:"You queried \u201c" + appeals[i] + "\u201d. The host will check it."})]));
         }
       }
       ul.appendChild(li);
@@ -1909,7 +1918,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       two[1].docs.forEach(function(d){ apMap[d.id] = (d.data() || {}).items || {}; });
       var dismissed = state.quizDismissed || {}, appealList = [];
       var acc = state.quizAccept || {}, plays = qs.docs.map(function(d){ var x = d.data() || {}; x._id = d.id; return x; }).filter(function(d){ return d.name && d.round >= 1 && d.round <= 3; });
-      var people = {}, unlisted = {}, roundsPlayed = 0, common = [];
+      var people = {}, unlisted = {}, roundsPlayed = 0, common = [], verdicts = {};
       [1, 2, 3].forEach(function(r){
         var rp = plays.filter(function(d){ return d.round === r; }); if (!rp.length) return;
         roundsPlayed++;
@@ -1920,7 +1929,9 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
             if (a.canon) return a.canon;
             var ap = (apMap[pl._id] || {})[qi], hit = null;
             if (ap != null){
-              if ((acc[key] || {})[qNorm(ap, Q.strip)]) return accKey(acc[key], qNorm(ap, Q.strip));
+              verdicts[pl._id] = verdicts[pl._id] || {};
+              if ((acc[key] || {})[qNorm(ap, Q.strip)]){ verdicts[pl._id][qi] = "a"; return accKey(acc[key], qNorm(ap, Q.strip)); }
+              if (dismissed[pl._id + "-" + qi]) verdicts[pl._id][qi] = "r";
               if (!dismissed[pl._id + "-" + qi]) appealList.push({key: key, id: pl._id + "-" + qi, name: pl.name, text: ap, tried: a.wrong || []});
             }
             var tries = (a.wrong || []).slice().reverse();
@@ -1972,6 +1983,8 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       };
       var res = {at: Date.now(), players: board.length, roundsPlayed: roundsPlayed, board: board, awards: awards, unlisted: unlisted, appeals: appealList};
       return state.db.doc(QUIZ_RES_PATH).set(res).then(function(){
+        var cfgV = (state.config && state.config.quizVerdicts) || {};
+        if (JSON.stringify(cfgV) !== JSON.stringify(verdicts)){ var cfg = clone(state.config || {}); cfg.quizVerdicts = verdicts; saveConfig(cfg); }
         state.quizRes = res; if (quiet !== true) toast("Scored " + board.length + (board.length === 1 ? " player." : " players.")); forceHost(); renderWinners();
       });
     }).catch(function(){ toast("Couldn't score Coreen. Try again."); });
