@@ -1285,10 +1285,17 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     function loadBoard(){
       if (!state.db){ board = []; return; }
       state.db.collection("flappy").get().then(function(qs){
-        board = qs.docs.map(function(d){ return d.data() || {}; }).filter(function(x){ return x.name && typeof x.score === "number"; })
-          .sort(function(a, b){ return b.score - a.score || a.at - b.at; }).slice(0, 8);
+        var best = {};   // one row per person, however many devices they played on
+        qs.docs.map(function(d){ return d.data() || {}; }).filter(function(x){ return x.name && typeof x.score === "number"; }).forEach(function(x){
+          var k = normName(x.name), b = best[k];
+          if (!b || x.score > b.score || (x.score === b.score && x.at < b.at)) best[k] = {name: exactPerson(x.name) || x.name, score: x.score, at: x.at};
+        });
+        if (myName && best[normName(myName)] && best[normName(myName)].score > bestScore()) setBest(best[normName(myName)].score);
+        board = Object.keys(best).map(function(k){ return best[k]; }).sort(function(a, b){ return b.score - a.score || a.at - b.at; }).slice(0, 8);
       }).catch(function(){ board = []; });
     }
+    function bestScore(){ return best; }
+    function setBest(v){ best = v; try { localStorage.setItem("geoffies-flappy", String(best)); } catch(e){} }
     loadBoard();
     function postScore(sc){
       if (!state.db || !state.uid || !myName || sc <= 0) return;
@@ -1378,7 +1385,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
         if (score && score >= best) centerText("New personal best!", H * 0.51, 0, "#f4d68a", "600 " + Math.max(15, Math.round(big * 0.26)) + "px Jost, sans-serif");
         centerText("Tap to go again", H * 0.58, 0, "#b39b72", "500 " + Math.max(15, Math.round(big * 0.26)) + "px Jost, sans-serif");
       }
-      if (mode !== "play") drawBoard(mode === "ready" ? H * 0.52 : H * 0.64);
+      if (mode !== "play") drawBoard(mode === "ready" ? H * 0.6 : H * 0.64);
     }
     function drawBoard(y0){
       var fs = Math.max(14, Math.round(Math.min(W, H) * 0.024)), lh = fs * 1.55, colW = Math.min(360, W * 0.8), x0 = W / 2 - colW / 2;
