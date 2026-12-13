@@ -352,7 +352,7 @@ footer.foot{position:relative}
 .cur-stage{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6rem 1.5rem 2rem;transition:opacity .5s,transform .5s}
 .cur-stage img{width:clamp(110px,22vh,190px);height:auto;filter:drop-shadow(0 18px 30px rgba(0,0,0,.7));margin-bottom:1rem;animation:curFloat 3s ease-in-out infinite}
 @keyframes curFloat{50%{transform:translateY(-8px)}}
-.cur-stage small{color:#f4d68a;font:500 clamp(1rem,2.4vh,1.3rem)/1 "Jost",sans-serif;letter-spacing:.02em;text-shadow:0 2px 8px rgba(0,0,0,.8)}
+.cur-stage small{color:#f4d68a;font:500 clamp(1rem,2.4vh,1.3rem)/1.35 "Jost",sans-serif;letter-spacing:.02em;max-width:34em;text-wrap:balance;text-shadow:0 2px 8px rgba(0,0,0,.8)}
 .cur-stage h1{font:900 clamp(3rem,10vw,6.5rem)/1 "Bodoni Moda",serif;margin:.3rem 0 .2rem;background:linear-gradient(135deg,#f0d17e,#b88a2c 45%,#f7e2a2 70%,#a77722);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 10px rgba(0,0,0,.75))}
 .cur-stage p{color:#f5e8cc;margin:0 0 1.6rem;text-shadow:0 2px 8px rgba(0,0,0,.8)}
 .cur-stage .btn{font-size:1.1rem;padding:.9rem 1.8rem;box-shadow:0 8px 24px rgba(0,0,0,.55)}
@@ -421,6 +421,26 @@ footer.foot{position:relative}
 
 /* Coreen released scores */
 .cz-release{margin:0 0 1.6rem}
+.cz-race-box{margin:0 0 1.2rem}
+.cz-race-title{font:700 1.1rem/1.2 "Fredoka","Jost",sans-serif;color:var(--qa);margin:0 0 .6rem;letter-spacing:.02em;text-transform:uppercase}
+.cz-race{position:relative;display:grid;gap:.45rem;padding:1.4rem .9rem .8rem;border-radius:16px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.03) 0 10%,transparent 10% 20%),rgba(0,0,0,.25);border:1px solid var(--line);overflow:hidden}
+.cz-race-flag{position:absolute;right:.5rem;top:.3rem;font-size:1.4rem;opacity:.85}
+.rlane{display:grid;grid-template-columns:2rem minmax(5rem,9rem) 1fr 3.4rem;align-items:center;gap:.5rem}
+.rpos{text-align:center;font-weight:700}
+.rname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.rlane.me .rname{color:var(--qa)}
+.rtrack{position:relative;height:30px;border-radius:999px;background:rgba(255,255,255,.06);border-bottom:2px dashed rgba(255,255,255,.12)}
+.rbar{position:relative;height:100%;border-radius:999px;background:linear-gradient(90deg,rgba(201,154,60,.15),rgba(240,209,126,.75));min-width:30px}
+.rlane.me .rbar{background:linear-gradient(90deg,rgba(120,200,255,.15),rgba(120,200,255,.8))}
+.rrun{position:absolute;right:-2px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 .72rem/1 "Jost",sans-serif;color:#1b1108;background:linear-gradient(135deg,#f7e2a2,#c99a3c);box-shadow:0 3px 10px rgba(0,0,0,.5)}
+.cz-race:not(.done) .rrun{animation:rbob .28s ease-in-out infinite alternate}
+@keyframes rbob{to{transform:translateY(-62%) rotate(-6deg)}}
+.rcrown{position:absolute;top:-1.15rem;left:50%;transform:translateX(-50%) scale(0);font-style:normal;font-size:1.1rem;transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
+.cz-race.done .rcrown{transform:translateX(-50%) scale(1)}
+.cz-race.done .rlane.lead .rbar{box-shadow:0 0 18px rgba(244,214,138,.55)}
+.rpts{text-align:right;font:700 1rem/1 "Fredoka","Jost",sans-serif;font-variant-numeric:tabular-nums}
+@media (max-width:560px){.rlane{grid-template-columns:1.6rem 5.2rem 1fr 2.8rem;gap:.35rem}.rname{font-size:.85rem}}
+
 .cz-you{display:flex;align-items:baseline;gap:.6rem;margin:0 0 1rem;flex-wrap:wrap}
 .cz-you b{font:700 3rem/1 "Fredoka","Jost",sans-serif;color:var(--qa)}
 .cz-you span{color:var(--muted);font-weight:500}
@@ -482,7 +502,7 @@ th{font-weight:600}
   <div class="cur-pelmet"></div><div class="cur-spot"></div>
   <div class="cur-stage">
     <img id="curImg" alt="">
-    <small>Ladies, gentlemen and account managers…</small>
+    <small>Ladies, gentlemen, copywriters, art directors, designers, producers and account managers…</small>
     <h1 id="curTitle">Welcome to the Geoffies</h1>
     <p>The most prestigious awards in the building. Probably.</p>
     <button class="btn" type="button" id="curGo">Cast your votes</button>
@@ -1099,7 +1119,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     function open(withSound){
       if (done) return; done = true;
       try { sessionStorage.setItem("geoffies-curtain", "1"); } catch(e){}
-      if (withSound){ unlockAudio(); if (actx) (actx.state === "running" ? Promise.resolve() : actx.resume()).then(fanfare).catch(function(){}); }
+      if (withSound){ unlockAudio(); }
       cur.classList.add("open");
       setTimeout(function(){ cur.classList.add("gone"); }, reduceMotion ? 400 : 1900);
       setTimeout(function(){ cur.hidden = true; document.documentElement.style.overflow = ""; if (withSound && !reduceMotion) confetti(160); }, reduceMotion ? 900 : 2400);
@@ -1442,7 +1462,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     var wrap = el("div", {class:"cz"}); box.appendChild(wrap);
     wrap.appendChild(czLogo());
     wrap.appendChild(el("div", {class:"cz-sticker", text:"The quiz where being obscure pays off"}));
-    wrap.appendChild(el("p", {class:"cz-lede", text:"Three rounds, one a day. Give a right answer you think nobody else in the office will. Nobody else said it? That's a Coreen, and it's worth zero points. Lowest score wins."}));
+    wrap.appendChild(el("p", {class:"cz-lede", text:"Three rounds, one a day. Give a right answer you think nobody else in the office will. Nobody else said it? That's a Coreen, and it's worth the full 100 points. Highest score wins."}));
     if (!state.configLoaded || !state.db){ wrap.appendChild(czNote("📡", state.loadFailed ? "Coreen couldn't reach its server. Check your connection and refresh." : "Loading…")); return; }
     if (state.quizMine === undefined){ wrap.appendChild(czNote("⏳", "Loading…")); return; }
     var track = el("div", {class:"cz-tickets"});
@@ -1465,8 +1485,8 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     var rules = el("ul", {class:"cz-rules"}, [
       el("li", null, [el("i", {text:"☝️"}), el("span", {text:"One go per round. No restarts, no do-overs."})]),
       el("li", null, [el("i", {text:"⏱️"}), el("span", {text:QUIZ_SECS + " seconds per question. Wrong? Unlucky, try again, as many times as the clock allows."})]),
-      el("li", null, [el("i", {text:"🎯"}), el("span", {text:"A right answer scores the percentage of other players who said the same thing. Nobody else said it? Coreen! 0 points."})]),
-      el("li", null, [el("i", {text:"💥"}), el("span", {text:"Run out of time without a right answer and it's 100 points."})])
+      el("li", null, [el("i", {text:"🎯"}), el("span", {text:"The fewer other players who said the same thing, the more points you get. Nobody else said it? Coreen! 100 points."})]),
+      el("li", null, [el("i", {text:"💥"}), el("span", {text:"Run out of time without a right answer and it's 0 points."})])
     ]);
     var nameIn = el("input", {class:"t", id:"quizName", maxlength:"60", autocomplete:"name", placeholder:"Your full name", value: state.voterName || "",
       list: people().length ? "peopleList" : null});
@@ -1558,7 +1578,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       if (canon){ blip(true); if (!reduceMotion) confetti(60); }
       card.appendChild(canon
         ? el("div", {class:"cz-result ok"}, [el("i", {text:"✅"}), el("div", null, [el("b", {text:cheers[i % cheers.length] + " " + canon + " counts."}), el("span", {text:"But is it a Coreen? Find out on Thursday."})])])
-        : el("div", {class:"cz-result no"}, [el("i", {text:"⏰"}), el("div", null, [el("b", {text:"Time's up!"}), el("span", {text:"No right answer this time, so that one's 100 points."})])]));
+        : el("div", {class:"cz-result no"}, [el("i", {text:"⏰"}), el("div", null, [el("b", {text:"Time's up!"}), el("span", {text:"No right answer this time, so that one's 0 points."})])]));
       setTimeout(function(){
         if (last){
           state.quizMine[qp.r] = {name: qp.name, round: qp.r, startedAt: qp.startedAt, done:true, answers: qp.answers};
@@ -1602,7 +1622,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     var d = myRounds()[r]; if (!d || d.done) return;
     d.done = true;
     state.db.doc(playPath(r)).set({name: d.name, round: r, startedAt: d.startedAt || Date.now(), done:true, answers: d.answers || []}).catch(function(){});
-    eggPop("🚪", "You left part-way through.", "One go per round, so the questions you missed count as 100 points.");
+    eggPop("🚪", "You left part-way through.", "One go per round, so the questions you missed score 0 points.");
   }
   function appealPath(r){ return "appeals/" + state.uid + "_" + r; }
   function roundSummary(r, d, isToday){
@@ -1615,10 +1635,10 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       var relMe = myReleaseRow(), relPts = relMe && state.config.quizRelease.through >= r && relMe.row.per && relMe.row.per[r] ? relMe.row.per[r][i] : null;
       if (a && a.canon){
         li.appendChild(el("div", {class:"aa"}, [el("span", {class:"cz-chip ok", text:"✓ RIGHT"}), el("span", {text:a.raw}),
-          relPts == null ? null : el("span", {class:"cz-chip " + (relPts === 0 ? "coreen" : "pts"), text: relPts === 0 ? "COREEN! 0 PTS" : relPts + " PTS"})]));
+          relPts == null ? null : el("span", {class:"cz-chip " + (relPts === 100 ? "coreen" : "pts"), text: relPts === 100 ? "COREEN! 100 PTS" : relPts + " PTS"})]));
       } else {
         var tried = a && a.wrong && a.wrong.length ? a.wrong : [];
-        li.appendChild(el("div", {class:"aa"}, [el("span", {class:"cz-chip no", text:"✗ 100 PTS"}),
+        li.appendChild(el("div", {class:"aa"}, [el("span", {class:"cz-chip no", text:"✗ 0 PTS"}),
           el("span", {text: tried.length ? "You tried: " + tried.join(", ") : (a ? "No answer before the clock ran out" : "Not answered")})]));
         if (appeals[i] != null){
           li.appendChild(el("div", {class:"aa"}, [el("span", {class:"cz-chip rev", text:"⏳ UNDER REVIEW"}), el("span", {text:"“" + appeals[i] + "” was sent to the host."})]));
@@ -1660,11 +1680,12 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     var rel = state.config && state.config.quizRelease; if (!rel || !rel.board || !rel.board.length) return;
     var mine = myReleaseRow(), n = rel.board.length, title = rel.through === 1 ? "Round 1 results are in!" : "Leaderboard after two rounds";
     var card = el("div", {class:"cz-card cz-release"}, [el("h2", {text:title})]);
+    card.appendChild(coreenRace(rel, mine));
     if (mine){
       card.appendChild(el("div", {class:"cz-you"}, [
         el("b", {text: ordinal(mine.rank)}), el("span", {text:"of " + n + " \u00b7 " + mine.row.total + " points so far" + (mine.rank === 1 ? ". You're top of the table!" : "")})]));
     } else {
-      card.appendChild(el("p", {class:"hint", style:"margin:0 0 .8rem", text:"Lowest score is winning. Use the same name each day to appear here."}));
+      card.appendChild(el("p", {class:"hint", style:"margin:0 0 .8rem", text:"Highest score is winning. Use the same name each day to appear here."}));
     }
     var showN = 10;
     function row(r, i){
@@ -1686,12 +1707,64 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     card.appendChild(el("p", {class:"hint", style:"margin:.8rem 0 0", text:"Still all to play for. The Coreen Champion is crowned on Thursday."}));
     box.appendChild(card);
   }
+  function coreenRace(rel, mine){
+    var top = rel.board.slice(0, 8), max = Math.max(1, rel.board[0].total), key = "race-" + rel.at;
+    var lo = Math.floor(Math.min.apply(null, rel.board.slice(0, 8).map(function(r){ return r.total; }).concat(mine ? [mine.row.total] : [])) * 0.85);
+    var lanes = top.map(function(r, i){ return {r:r, i:i}; });
+    if (mine && mine.rank > top.length) lanes.push({r:mine.row, i:mine.rank - 1});
+    var seen = false; try { seen = sessionStorage.getItem(key) === "1"; } catch(e){}
+    var animate = !reduceMotion && !(state.raceSeen && state.raceSeen[key]) && !seen;
+    var wrap = el("div", {class:"cz-race" + (animate ? "" : " done")});
+    var runs = [];
+    lanes.forEach(function(L){
+      var r = L.r, isMe = mine && mine.rank === L.i + 1, pct = Math.round(12 + 86 * Math.max(0, r.total - lo) / Math.max(1, max - lo));
+      var initials = r.name.split(" ").map(function(w){ return w.charAt(0); }).join("").slice(0, 2).toUpperCase();
+      var pts = el("span", {class:"rpts", text: animate ? "0" : String(r.total)});
+      var runner = el("span", {class:"rrun", text:initials});
+      var bar = el("div", {class:"rbar"}, [runner]);
+      var lane = el("div", {class:"rlane" + (isMe ? " me" : "") + (L.i === 0 ? " lead" : "")}, [
+        el("span", {class:"rpos", text: ["\ud83e\udd47","\ud83e\udd48","\ud83e\udd49"][L.i] || String(L.i + 1)}),
+        el("span", {class:"rname", text: r.name + (isMe ? " (you)" : "")}),
+        el("div", {class:"rtrack"}, [bar]), pts]);
+      if (L.i === 0) runner.appendChild(el("i", {class:"rcrown", text:"\ud83d\udc51"}));
+      bar.style.width = animate ? "0%" : pct + "%";
+      runs.push({bar:bar, pts:pts, pct:pct, total:r.total, delay: 250 + Math.random() * 350});
+      wrap.appendChild(lane);
+    });
+    if (animate){
+      state.raceSeen = state.raceSeen || {}; state.raceSeen[key] = true;
+      try { sessionStorage.setItem(key, "1"); } catch(e){}
+      var DUR = 3200;
+      setTimeout(function(){
+        var t0 = performance.now();
+        (function tick(now){
+          var done = true;
+          runs.forEach(function(R){
+            var k = Math.max(0, Math.min(1, (now - t0 - R.delay) / DUR));
+            if (k < 1) done = false;
+            var wob = k < 1 ? Math.sin(k * 18 + R.delay) * 2.2 * (1 - k) : 0;   // jostling for position
+            var e = 1 - Math.pow(1 - k, 3);
+            R.bar.style.width = Math.max(0, R.pct * e + wob) + "%";
+            R.pts.textContent = String(Math.round(R.total * e));
+          });
+          if (!done && wrap.isConnected) requestAnimationFrame(tick);
+          else { wrap.classList.add("done"); if (wrap.isConnected) confetti(90); }
+        })(t0);
+      }, 400);
+    }
+    var replay = el("button", {class:"cz-link", type:"button", text:"\u21bb Replay the race", on:{click:function(){
+      if (state.raceSeen) delete state.raceSeen[key]; try { sessionStorage.removeItem(key); } catch(e){}
+      var nw = coreenRace(rel, mine); box.replaceWith(nw);
+    }}});
+    var box = el("div", {class:"cz-race-box"}, [el("p", {class:"cz-race-title", text: (rel.through === 1 ? "The race after day one" : "The race after day two") + " \ud83c\udfc1"}), wrap, replay]);
+    return box;
+  }
   function renderQuizBoard(box){
     var board = state.config && state.config.quizBoard; if (!board || !board.length) return;
     var t = el("tbody");
     board.forEach(function(r, i){ t.appendChild(el("tr", null, [el("td", {text: ["🥇","🥈","🥉"][i] || String(i + 1)}), el("th", {text:r.name}), el("td", {text: r.total + " pts"})])); });
     box.appendChild(el("div", {class:"cz-card", style:"margin-top:1.8rem"}, [el("h2", {text:"Final leaderboard"}),
-      el("p", {class:"hint", style:"margin:0 0 .6rem", text:"Lowest score across all three rounds wins."}), el("div", {class:"tbl-wrap"}, [el("table", null, [t])])]));
+      el("p", {class:"hint", style:"margin:0 0 .6rem", text:"Highest score across all three rounds wins."}), el("div", {class:"tbl-wrap"}, [el("table", null, [t])])]));
   }
 
   // ----- Host side -----
@@ -1739,7 +1812,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       var aps = qr.appeals || [];
       if (aps.length){
         p.appendChild(el("h3", {style:"font:700 1.1rem/1.2 'Bodoni Moda',serif;margin:1.3rem 0 .3rem", text:"Submitted for review (" + aps.length + ")"}));
-        p.appendChild(el("p", {class:"hint", style:"margin:0 0 .6rem", text:"Players think these should count. Allow makes the answer right for everyone who gave it, and rescores. Dismiss keeps it at 100 for this player."}));
+        p.appendChild(el("p", {class:"hint", style:"margin:0 0 .6rem", text:"Players think these should count. Allow makes the answer right for everyone who gave it, and rescores. Dismiss keeps it at 0 for this player."}));
         aps.forEach(function(a){
           var rq = a.key.split("-"), r = +rq[0], qi = +rq[1];
           p.appendChild(el("div", {class:"mcat"}, [
@@ -1789,12 +1862,12 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     var board = qr.board.map(function(r){
       var rounds = [], per = {}, total = 0;
       for (var k = 1; k <= n; k++){
-        var s = r.rounds[k - 1]; rounds.push(s == null ? null : s); total += s == null ? 800 : s;
+        var s = r.rounds[k - 1]; rounds.push(s == null ? null : s); total += s == null ? 0 : s;
         if (r.per && r.per[k]) per[k] = r.per[k];
       }
       return {name: r.name, rounds: rounds, per: per, total: total};
     }).filter(function(r){ return r.rounds.some(function(x){ return x != null; }); })
-      .sort(function(a, b){ return a.total - b.total || a.name.localeCompare(b.name); });
+      .sort(function(a, b){ return b.total - a.total || a.name.localeCompare(b.name); });
     var cfg = clone(state.config || {}); cfg.quizRelease = {through: n, at: Date.now(), board: board};
     saveConfig(cfg, (n === 1 ? "Round 1" : "Rounds 1 and 2") + " scores released to players.");
   }
@@ -1840,12 +1913,12 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
         }); });
         rp.forEach(function(pl, pi){
           var id = normName(pl.name), P = people[id] || (people[id] = {name: pl.name, rounds: [null, null, null], per: {}, coreens: 0, wrong: 0, away: 0, awayR: [0, 0, 0]});
-          var per = keyed[pi].map(function(k, qi){ return k ? (N > 1 ? Math.round(100 * (counts[qi][k] - 1) / (N - 1)) : 0) : 100; });
-          for (var q = (pl.answers || []).length; q < Qs.length; q++) per[q] = 100;     // left part-way
+          var per = keyed[pi].map(function(k, qi){ return k ? (N > 1 ? Math.round(100 * (N - counts[qi][k]) / (N - 1)) : 100) : 0; });
+          for (var q = (pl.answers || []).length; q < Qs.length; q++) per[q] = 0;     // left part-way
           var sum = per.reduce(function(s, x){ return s + x; }, 0);
-          if (P.rounds[r - 1] == null || sum < P.rounds[r - 1]) P.per[r] = per;
-          P.rounds[r - 1] = P.rounds[r - 1] == null ? sum : Math.min(P.rounds[r - 1], sum);
-          P.coreens += per.filter(function(x, qi){ return x === 0 && keyed[pi][qi]; }).length;
+          if (P.rounds[r - 1] == null || sum > P.rounds[r - 1]) P.per[r] = per;
+          P.rounds[r - 1] = P.rounds[r - 1] == null ? sum : Math.max(P.rounds[r - 1], sum);
+          P.coreens += per.filter(function(x, qi){ return x === 100 && keyed[pi][qi]; }).length;
           P.wrong += (pl.answers || []).reduce(function(s, a){ return s + ((a && a.wrong) ? a.wrong.length : 0); }, 0);
           var aw = (pl.answers || []).reduce(function(s, a){ return s + ((a && a.away) || 0); }, 0);
           P.away += aw; P.awayR[r - 1] += aw;
@@ -1855,8 +1928,8 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       var board = Object.keys(people).map(function(id){
         var P = people[id];
         return {name: P.name, rounds: P.rounds, per: P.per, coreens: P.coreens, wrong: P.wrong, away: P.away, awayR: P.awayR,
-          total: played.reduce(function(s, r){ return s + (P.rounds[r - 1] == null ? 800 : P.rounds[r - 1]); }, 0)};   // a missed round counts as 8 x 100
-      }).sort(function(a, b){ return a.total - b.total || a.name.localeCompare(b.name); });
+          total: played.reduce(function(s, r){ return s + (P.rounds[r - 1] == null ? 0 : P.rounds[r - 1]); }, 0)};   // a missed round scores 0
+      }).sort(function(a, b){ return b.total - a.total || a.name.localeCompare(b.name); });
       var places = [], last = null;
       board.forEach(function(r){ if (r.total !== last){ places.push([]); last = r.total; } places[places.length - 1].push(r.name); });
       function topBy(f){ var m = Math.max.apply(null, board.map(f).concat([0])); return m > 0 ? board.filter(function(r){ return f(r) === m; }).map(function(r){ return r.name; }) : []; }
@@ -2148,7 +2221,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     if (v === "t") return qr.board.map(function(r){ return {name:r.name, score:r.total, away:r.away || 0, src:r}; });
     return qr.board.filter(function(r){ return r.rounds[v - 1] != null; }).map(function(r){
       return {name:r.name, score:r.rounds[v - 1], away: r.awayR ? (r.awayR[v - 1] || 0) : 0, src:r};
-    }).sort(function(a, b){ return a.score - b.score || a.name.localeCompare(b.name); });
+    }).sort(function(a, b){ return b.score - a.score || a.name.localeCompare(b.name); });
   }
   function coreenViewPicker(){
     var v = coreenView(), row = el("div", {class:"row", style:"margin:.8rem 0 .6rem"});
