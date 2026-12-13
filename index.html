@@ -26,7 +26,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 "Jost",sys
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
 img{max-width:100%;display:block}
 .hero figure img{width:100%;height:100%;object-fit:cover}
-button,input,textarea{font:inherit;color:inherit}
+button,input,textarea,select{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--gold-hi);outline-offset:3px}
 
 header.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);
@@ -424,6 +424,11 @@ footer.foot{position:relative}
 .cz-query{display:block;margin:.8rem auto 0;font:600 1rem/1.2 "Fredoka","Jost",sans-serif;padding:.7rem 1.1rem;border-radius:999px;border:2px dashed var(--qa);background:transparent;color:var(--qa);cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cz-query:hover{background:rgba(255,255,255,.06)}
 .cz-query[hidden]{display:none}
+.picker{display:grid;gap:.5rem;max-width:420px}
+.picker select,.picker input{width:100%;max-width:100%;padding:.75rem .9rem;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--ink);font:inherit}
+.picker select:focus,.picker input:focus{border-color:var(--gold);outline:none}
+.picker select option{background:var(--panel);color:var(--ink)}
+.picker input[hidden]{display:none}
 .cz-quip{display:block;flex-basis:100%;margin-top:.35rem;font-style:italic;opacity:.85;font-size:.95rem}
 .cz-qhint{font-size:.82rem;opacity:.7;margin:.8rem 0 0;text-align:center}
 .cz-result.rev{background:color-mix(in srgb,var(--qa) 14%,var(--panel));border:2px solid var(--qa)}.cz-result.rev b{color:var(--qa)}
@@ -613,8 +618,32 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
   }
   function cats(){ return (state.config && Array.isArray(state.config.categories)) ? state.config.categories : []; }
   try { state.voterName = localStorage.getItem("geoffies-voter") || ""; } catch(e){ state.voterName = ""; }
-  function people(){ return (state.config && Array.isArray(state.config.people)) ? state.config.people : []; }
+  function people(){ return (state.config && Array.isArray(state.config.people) && state.config.people.length) ? state.config.people : DEFAULT_TEAM; }
   function normName(s){ return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, " ").toLowerCase(); }
+  var DEFAULT_TEAM = ["Dave Griffin", "David Barry", "Helena Jones", "Andrew Counihan", "Anita McMenamin", "Aisling Campbell", "Grainne Kehoe", "Gary Finegan", "Jo Mullins", "Ciaran Moran", "Alan Barnewell", "Caitriona Ní Laoire", "Rebecca Ryan", "Ann Sheridan", "Anthony Hughes", "Kate O'Callaghan", "Nadia Karim", "Jessica Hopkins", "Eoghan Reidy", "Rachel Ryan", "Edel Quinn", "Hannah Hewetson", "Shane O'Brien", "Niamh Coyle", "Harry Jones", "Darragh Naylor", "Fionán Healy", "Jamie Craig", "Maisie Ryan", "Kevin Rooney", "Mark Tuthill", "Maria Moran", "Sinead Farrelly", "Grace Curham", "Laura Rice", "Aoife McCleary", "Darragh Thompson", "Domhnall Malone", "Ciaran O'Suilleabhain", "Val Dillon", "Hannah Finnegan", "Eoghan O'Meara", "Bethany Green", "Noel Byrne", "Julie Collins", "Conor McDevitt", "Matthew Bates", "Susan McGing", "Austin Richards"];
+  function exactPerson(v){ var n = normName(v), l = people(); for (var i = 0; i < l.length; i++) if (normName(l[i]) === n) return l[i]; return null; }
+  // Pick from the team list, or choose "someone else" and type a name
+  function personPicker(o){
+    var clean = function(v){ return String(v || "").replace(/\s+/g, " ").trim(); };
+    var ppl = people().slice().sort(function(a, b){ return a.localeCompare(b); });
+    var txt = el("input", {type:"text", class:o.cls || null, maxlength:"60", autocomplete: o.self ? "name" : "off", disabled: o.disabled || null,
+      placeholder: o.placeholder, "aria-label": o.label});
+    if (!ppl.length){ txt.id = o.id; txt.value = o.value || ""; txt.addEventListener("input", function(){ o.onChange(clean(txt.value)); }); return {node: txt, reset: function(){ txt.value = ""; }}; }
+    txt.id = o.id + "Other";
+    var sel = el("select", {class:"t pick", id:o.id, disabled: o.disabled || null, "aria-label": o.label}, [el("option", {value:"", text:o.choose})]);
+    ppl.forEach(function(n){ sel.appendChild(el("option", {value:n, text:n})); });
+    sel.appendChild(el("option", {value:"__other", text:o.other}));
+    var m = o.value ? exactPerson(o.value) : null;
+    if (m) sel.value = m; else if (o.value){ sel.value = "__other"; txt.value = o.value; }
+    txt.hidden = sel.value !== "__other";
+    sel.addEventListener("change", function(){
+      if (sel.value === "__other"){ txt.hidden = false; txt.focus(); o.onChange(clean(txt.value)); }
+      else { txt.hidden = true; o.onChange(sel.value); }
+    });
+    txt.addEventListener("input", function(){ o.onChange(clean(txt.value)); });
+    var wrap = el("div", {class:"picker"}, [sel, txt]);
+    return {node: wrap, reset: function(){ sel.value = ""; txt.value = ""; txt.hidden = true; }};
+  }
   function matchPerson(v){
     var n = normName(v); if (!n) return null;
     var list = people(), i;
@@ -729,13 +758,13 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       people().forEach(function(p){ dl.appendChild(el("option", {value:p})); });
       box.appendChild(dl);
     }
-    var nameIn = el("input", {type:"text", id:"voterName", maxlength:"60", autocomplete:"name", required:true, disabled: !open,
-      list: people().length ? "peopleList" : null, placeholder:"Your full name", value: state.voterName || "",
-      on:{input:function(e){
-        state.voterName = e.target.value.replace(/\s+/g, " ").trim();
+    var nameIn = personPicker({id:"voterName", cls:"t", value: state.voterName || "", disabled: !open, self:true, label:"Your full name",
+      choose:"Choose your name\u2026", other:"\u270f\ufe0f My name isn't here, I'll type it", placeholder:"Type your full name",
+      onChange:function(v){
+        state.voterName = exactPerson(v) || v;
         try { localStorage.setItem("geoffies-voter", state.voterName); } catch(err){}
         updateCastbar();
-      }}});
+      }}).node;
     box.appendChild(el("section", {class:"whoami"}, [
       el("h2", {text:"Who's voting?"}),
       el("p", {class:"desc", text:"Pop in your full name, first and last. We need to know it's really you (no ballot-stuffing), and it's how your votes and your Coreen scores link up. Use the same name on every device. Only the host can see who voted."}),
@@ -745,12 +774,12 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     list.forEach(function(c){
       var nomList = c.nominees || [], writeIn = isWriteIn(c);
       var current = state.ballot[c.id] || "", isNom = nomList.indexOf(current) >= 0;
-      var noms = null, text = null;
+      var noms = null, text = null, wiReset = null;
       if (nomList.length){
         noms = el("div", {class:"noms", role:"radiogroup", "aria-label": c.name});
         nomList.forEach(function(name){
           var inp = el("input", {type:"radio", name:"cat-" + c.id, value:name, disabled: !open,
-            on:{change:function(){ state.ballot[c.id] = name; if (text) text.value = ""; updateCastbar(); }}});
+            on:{change:function(){ state.ballot[c.id] = name; if (wiReset) wiReset(); updateCastbar(); }}});
           if (current === name) inp.checked = true;
           noms.appendChild(el("label", {class:"nom"}, [inp, el("span", {text:name})]));
         });
@@ -758,28 +787,16 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       var wi = null;
       if (writeIn){
         var fid = "wi-" + c.id;
-        var hasPeople = people().length > 0;
-        var errEl = el("p", {class:"wi-err", "aria-live":"polite"});
-        text = el("input", {type:"text", id:fid, maxlength:"80", autocomplete:"off", disabled: !open,
-          list: hasPeople ? "peopleList" : null,
-          placeholder: hasPeople ? "Start typing a name" : "Type a name", value: isNom ? "" : current,
-          on:{
-            input:function(e){
-              var v = e.target.value.trim(); errEl.textContent = "";
-              if (!v){ if (nomList.indexOf(state.ballot[c.id]) < 0) delete state.ballot[c.id]; updateCastbar(); return; }
-              var pick = hasPeople ? matchPerson(v) : v;
-              if (pick){ state.ballot[c.id] = pick; if (noms) noms.querySelectorAll("input").forEach(function(r){ r.checked = false; }); }
-              else if (nomList.indexOf(state.ballot[c.id]) < 0) delete state.ballot[c.id];
-              updateCastbar();
-            },
-            change:function(e){
-              var v = e.target.value.trim(); if (!v || !hasPeople) return;
-              var pick = matchPerson(v);
-              if (pick){ e.target.value = pick; errEl.textContent = ""; }
-              else errEl.textContent = "Pick a name from the list so your vote counts.";
-            }
+        var pk = personPicker({id:fid, cls:"", value: isNom ? "" : current, disabled: !open, label: c.name,
+          choose: nomList.length ? "Pick someone from the team\u2026" : "Pick someone from the team\u2026", other:"\u270f\ufe0f Someone else, I'll type the name", placeholder:"Type their name",
+          onChange:function(v){
+            if (!v){ if (nomList.indexOf(state.ballot[c.id]) < 0) delete state.ballot[c.id]; updateCastbar(); return; }
+            state.ballot[c.id] = matchPerson(v) || v;
+            if (noms) noms.querySelectorAll("input").forEach(function(r){ r.checked = false; });
+            updateCastbar();
           }});
-        wi = el("div", {class:"writein"}, [el("label", {for:fid, text: nomList.length ? "Or vote for someone else" : "Who gets your vote?"}), text, errEl]);
+        text = pk.node; wiReset = pk.reset;
+        wi = el("div", {class:"writein"}, [el("label", {for:fid, text: nomList.length ? "Or vote for someone else" : "Who gets your vote?"}), text]);
       }
       box.appendChild(el("section", {class:"cat"}, [
         el("h2", {text:c.name}),
@@ -1397,7 +1414,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     {"q": "Name an Irish energy supplier.", "a": [["Electric Ireland", "ESB"], ["Bord Gáis Energy", "Bord Gais", "Bord Gáis"], ["SSE Airtricity", "Airtricity", "SSE"], ["Energia"], ["Flogas"], ["Panda Power"], ["Pinergy"], ["Community Power"], ["Yuno"], ["Waterpower"], ["Ecopower"], ["Iberdrola"], ["Calor"], ["Circle K"], ["Go"]]},
     {"q": "Name a copywriter in the creative team (any level).", "a": [["Shane O'Brien", "Shane", "O'Brien"], ["Mark Tuthill", "Mark", "Tuthill"], ["Aoife McCleary", "Aoife", "McCleary"], ["Conor McDevitt", "Conor", "McDevitt"], ["Ciaran O Suilleabhain", "Ciaran", "Suilleabhain"], ["Susan McGing", "Susan", "McGing"]]},
     {"q": "Name a design or editing tool used in agencies.", "a": [["Photoshop"], ["Illustrator"], ["InDesign"], ["After Effects", "AE"], ["Premiere Pro", "Premiere"], ["Figma"], ["Canva"], ["Keynote"], ["PowerPoint", "Power Point"], ["Final Cut Pro"], ["DaVinci Resolve", "Davinci", "Resolve"], ["Cinema 4D", "C4D"], ["Midjourney"], ["Lightroom"], ["Sketch"]]},
-    {"q": "Name a new starter this year.", "a": [["Laura", "Laura Rice"], ["Darragh Thompson", "Darragh", "Thompson"], ["Ciaran O Suilleabhain", "Ciaran O", "Ciaran"], ["Grace", "Grace Curham"], ["Hannah Finnegan", "Hannah", "Finnegan"], ["Aoife", "Aoife McCleary"], ["Maria Moran Delicado", "Maria", "Delicado"], ["Jamie", "Jamie Craig"], ["Maisie", "Maisie Ryan"]]},
+    {"q": "Name a new starter this year.", "a": [["Laura", "Laura Rice"], ["Darragh Thompson", "Darragh", "Thompson"], ["Ciaran O Suilleabhain", "Ciaran O", "Ciaran"], ["Grace", "Grace Curham"], ["Hannah Finnegan", "Hannah", "Finnegan"], ["Aoife", "Aoife McCleary"], ["Maria Moran Delicado", "Maria Moran", "Maria", "Delicado"], ["Jamie", "Jamie Craig"], ["Maisie", "Maisie Ryan"]]},
     {"q": "Name an Irish brand named after a person.", "a": [["Guinness", "Guinness stout"], ["Jameson"], ["Barry's Tea", "Barrys", "Barry's"], ["Bewley's", "Bewleys"], ["Smithwick's", "Smithwicks"], ["Brennans"], ["Murphy's"], ["Beamish"], ["Paddy"], ["Powers"], ["Teeling"], ["Dunnes Stores", "Dunnes"], ["Supermac's", "Pat McDonagh"], ["Butlers"], ["Lily O'Brien's", "Lily O'Briens", "Lily OBriens"]]},
     {"q": "Name someone in client service who reports to Alan Barnewell.", "a": [["Darragh Naylor", "Darragh", "Naylor"], ["Grace Curham", "Grace", "Curham"], ["Hannah Finnegan", "Hannah", "Finnegan"], ["Rachel Ryan", "Rachel", "Ryan"]]}
     ],
@@ -1407,7 +1424,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     {"q": "Name an Irish insurance brand.", "a": [["FBD"], ["Aviva"], ["Allianz"], ["Zurich"], ["Liberty"], ["AXA"], ["Irish Life", "Irish Life Assurance"], ["VHI", "Vhi Healthcare"], ["Laya", "Laya Healthcare"], ["Irish Life Health"], ["123.ie"], ["Chill"], ["An Post Insurance"], ["Hiscox"], ["OUTsurance"]]},
     {"q": "Name a Core client with 'Ireland' or 'Irish' in its name.", "a": [["Fáilte Ireland", "Failte"], ["IDA Ireland", "IDA"], ["The Irish Times", "Irish Times"], ["Irish Cancer Society", "Cancer Society", "ICS"], ["Irish Heart Foundation", "Heart Foundation"], ["Irish League of Credit Unions", "ILCU", "Credit Union", "Credit Unions"], ["Irish Prison Service", "Prison Service", "IPS"], ["Marketing Institute Ireland", "Marketing Institute", "MII"]]},
     {"q": "Name an Irish broadcaster or radio station.", "a": [["RTÉ", "RTE", "RTE One", "RTÉ One"], ["Virgin Media Television", "Virgin Media One", "TV3", "Virgin TV"], ["TG4"], ["Today FM"], ["Newstalk"], ["2FM"], ["Spin 1038", "Spin", "Spin 103.8"], ["FM104", "FM 104"], ["98FM", "98 FM"], ["Q102", "Q 102"], ["Radio Nova", "Nova"], ["Beat 102 103", "Beat", "Beat FM"], ["iRadio"], ["Classic Hits"], ["Red FM"]]},
-    {"q": "Name an art director in the creative team (any level).", "a": [["Rob Murray", "Rob", "Murray"], ["Helena Jones", "Helena", "Jones"], ["Austin Richards", "Austin", "Richards"], ["Laura Rice", "Laura", "Rice"], ["Fionán Healy", "Fionán", "Healy"], ["Edel Quinn", "Edel", "Quinn"], ["Maria Moran Delicado", "Maria", "Delicado"]]},
+    {"q": "Name an art director in the creative team (any level).", "a": [["Rob Murray", "Rob", "Murray"], ["Helena Jones", "Helena", "Jones"], ["Austin Richards", "Austin", "Richards"], ["Laura Rice", "Laura", "Rice"], ["Fionán Healy", "Fionán", "Healy"], ["Edel Quinn", "Edel", "Quinn"], ["Maria Moran Delicado", "Maria Moran", "Maria", "Delicado"]]},
     {"q": "Name a car brand that advertises in Ireland.", "a": [["Toyota"], ["Volkswagen", "VW"], ["Hyundai"], ["Kia"], ["Ford"], ["Skoda", "Škoda"], ["Audi"], ["BMW"], ["Mercedes-Benz", "Mercedes"], ["Nissan"], ["Renault"], ["Tesla"], ["Peugeot"], ["Volvo"], ["BYD"]]},
     {"q": "Name a creative with 20 or more years' experience.", "a": [["Shane O'Brien", "Shane", "O'Brien"], ["Rob Murray", "Rob", "Murray"], ["Helena Jones", "Helena", "Jones"], ["Austin Richards", "Austin", "Richards"], ["Mark Tuthill", "Mark", "Tuthill"], ["Fionán Healy", "Fionán", "Healy"], ["Ciaran Moran", "Ciaran", "Moran"]]},
     {"q": "Name an international ad festival or award.", "a": [["Cannes Lions", "Cannes", "Cannes Lion"], ["D&AD", "DandAD", "D and AD"], ["One Show", "The One Show"], ["Clio", "Clios", "Clio Awards"], ["Effies", "Effie", "Effie Awards"], ["ADC"], ["Eurobest"], ["LIA", "London International Awards"], ["Spikes Asia"], ["Webby"], ["Shots"], ["Kinsale Sharks", "Sharks", "Kinsale Shark Awards", "Shark Awards"], ["Creative Circle"], ["Campaign Awards"], ["Andys"]]},
@@ -1496,12 +1513,14 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       el("li", null, [el("i", {text:"💥"}), el("span", {text:"Run out of time without a right answer and it's 0 points."})]),
       el("li", null, [el("i", {text:"🙋"}), el("span", {text:"Sure you're right but it says wrong? Press Query. Your answer is locked in for the host to check, and you move on."})])
     ]);
-    var nameIn = el("input", {class:"t", id:"quizName", maxlength:"60", autocomplete:"name", placeholder:"Your full name", value: state.voterName || "",
-      list: people().length ? "peopleList" : null});
+    var nameVal = state.voterName || "";
+    var nameIn = personPicker({id:"quizName", cls:"t", value: nameVal, self:true, label:"Your full name",
+      choose:"Choose your name\u2026", other:"\u270f\ufe0f My name isn't here, I'll type it", placeholder:"Type your full name",
+      onChange:function(v){ nameVal = exactPerson(v) || v; }}).node;
     var err = el("p", {role:"alert", style:"color:var(--qno);min-height:1.4em;margin:.4rem 0;font-weight:600"});
     var go = el("button", {class:"cz-go", type:"button", text:"Let's play round " + rnd + " →", on:{click:function(){
-      var n = nameIn.value.replace(/\s+/g, " ").trim();
-      if (!fullName(n)){ err.textContent = "We need your full name, first and last, so we know it's you."; nameIn.focus(); return; }
+      var n = nameVal;
+      if (!fullName(n)){ err.textContent = "We need your full name, first and last, so we know it's you."; var f = nameIn.querySelector ? (nameIn.querySelector("input:not([hidden])") || nameIn.querySelector("select")) : nameIn; (f || nameIn).focus(); return; }
       state.voterName = n; try { localStorage.setItem("geoffies-voter", n); } catch(e){}
       go.disabled = true; go.textContent = "Here we go…"; unlockAudio();
       startQuiz(rnd, n).catch(function(){ go.disabled = false; go.textContent = "Let's play round " + rnd + " →";
@@ -2187,12 +2206,13 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     // Team list
     var tl = el("textarea", {class:"t", id:"teamList", style:"min-height:10rem"});
     tl.value = people().join("\n");
+    var usingDefault = !(state.config && Array.isArray(state.config.people) && state.config.people.length);
     box.appendChild(el("div", {class:"panel"}, [
       el("h2", {text:"Your team"}),
-      el("p", {class:"hint", style:"margin:0 0 .6rem", text:"Add everyone people can vote for, one full name per line. Voters get these as suggestions when they type, and names that aren\u2019t on this list are set aside under Count the votes, where you can combine them with the right person. Leave it empty to allow any name."}),
+      el("p", {class:"hint", style:"margin:0 0 .6rem", text:"Everyone on the team, one full name per line. People pick from this list when they enter their own name and when they vote, or choose \u201csomeone else\u201d and type a name. Typed names that aren\u2019t on the list are set aside under Count the votes, where you can combine them"}),
       tl,
       el("div", {class:"row", style:"margin-top:.8rem"}, [
-        el("span", {class:"hint", style:"margin:0 auto 0 0", text: people().length + " people on the list"}),
+        el("span", {class:"hint", style:"margin:0 auto 0 0", text: people().length + " people on the list" + (usingDefault ? " (built-in list, press Save to keep it)" : "")}),
         el("button", {class:"btn", type:"button", on:{click:function(){
           var seen = {}, list = tl.value.split("\n").map(function(n){ return n.trim().replace(/\s+/g, " "); })
             .filter(function(n){ var k = n.toLowerCase(); if (!n || seen[k]) return false; seen[k] = 1; return true; });
