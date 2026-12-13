@@ -1916,7 +1916,15 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
           var per = keyed[pi].map(function(k, qi){ return k ? (N > 1 ? Math.round(100 * (N - counts[qi][k]) / (N - 1)) : 100) : 0; });
           for (var q = (pl.answers || []).length; q < Qs.length; q++) per[q] = 0;     // left part-way
           var sum = per.reduce(function(s, x){ return s + x; }, 0);
-          if (P.rounds[r - 1] == null || sum > P.rounds[r - 1]) P.per[r] = per;
+          if (P.rounds[r - 1] == null || sum > P.rounds[r - 1]){
+            P.per[r] = per;
+            P.det = P.det || {};
+            P.det[r] = keyed[pi].map(function(k, qi){
+              var a = (pl.answers || [])[qi];
+              if (k) return {t: a && a.canon ? a.raw : (k.charAt(0) === "+" ? (acc[r + "-" + qi] || {})[k.slice(1)] || k.slice(1) : k), n: counts[qi][k], N: N, p: per[qi], rev: !(a && a.canon)};
+              return {t: null, tries: (a && a.wrong || []).slice(-5), miss: !a, p: 0};
+            });
+          }
           P.rounds[r - 1] = P.rounds[r - 1] == null ? sum : Math.max(P.rounds[r - 1], sum);
           P.coreens += per.filter(function(x, qi){ return x === 100 && keyed[pi][qi]; }).length;
           P.wrong += (pl.answers || []).reduce(function(s, a){ return s + ((a && a.wrong) ? a.wrong.length : 0); }, 0);
@@ -1927,7 +1935,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       var played = [1, 2, 3].filter(function(r){ return plays.some(function(d){ return d.round === r; }); });
       var board = Object.keys(people).map(function(id){
         var P = people[id];
-        return {name: P.name, rounds: P.rounds, per: P.per, coreens: P.coreens, wrong: P.wrong, away: P.away, awayR: P.awayR,
+        return {name: P.name, rounds: P.rounds, per: P.per, det: P.det || {}, coreens: P.coreens, wrong: P.wrong, away: P.away, awayR: P.awayR,
           total: played.reduce(function(s, r){ return s + (P.rounds[r - 1] == null ? 0 : P.rounds[r - 1]); }, 0)};   // a missed round scores 0
       }).sort(function(a, b){ return b.total - a.total || a.name.localeCompare(b.name); });
       var places = [], last = null;
@@ -2197,6 +2205,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       else if (/^Voting|^Voting opens|^Voting closed/.test(t)) groups.awards.push(pn);
       else groups.voting.push(pn);
     });
+    groups.coreen.push(answersPanel());
     groups.coreen.push(cheaterPanel());
     var bar = el("div", {class:"htabs", role:"tablist"});
     var panes = {};
@@ -2230,6 +2239,52 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
         on:{click:function(){ state.coreenView = o[0]; try { localStorage.setItem("geoffies-coreenview", String(o[0])); } catch(e){} renderHost(); }}}));
     });
     return row;
+  }
+  function answersPanel(){
+    var p = el("div", {class:"panel"}, [el("h2", {text:"🔍 Player answers"}),
+      el("p", {class:"hint", style:"margin:0 0 .8rem", text:"Pick a player to see every answer they gave and how each one was scored. Press Score Coreen to update."})]);
+    var qr = state.quizRes;
+    if (!qr || !qr.board.length){ p.appendChild(el("p", {class:"hint", text:"Press Score Coreen to see answers."})); return p; }
+    if (!qr.board.some(function(r){ return r.det; })){ p.appendChild(el("p", {class:"hint", text:"Press Score Coreen again to load the answer details."})); return p; }
+    var names = qr.board.map(function(r){ return r.name; }).sort(function(a, b){ return a.localeCompare(b); });
+    var sel = el("select", {class:"t", "aria-label":"Player", style:"max-width:22rem"}, [el("option", {value:"", text:"Choose a player…"})]);
+    names.forEach(function(n){ sel.appendChild(el("option", {value:n, text:n, selected: state.ansPick === n ? true : null})); });
+    var out = el("div");
+    function show(){
+      out.textContent = "";
+      var name = sel.value; state.ansPick = name; if (!name) return;
+      var row = qr.board.filter(function(r){ return r.name === name; })[0], rank = qr.board.indexOf(row) + 1;
+      out.appendChild(el("p", {style:"margin:1rem 0 .4rem"}, [el("span", {class:"big", text:String(row.total)}), " points in total · " + ordinal(rank) + " of " + qr.board.length]));
+      [1, 2, 3].forEach(function(r){
+        var det = (row.det || {})[r];
+        var h = el("h3", {style:"font:700 1.1rem/1.2 'Bodoni Moda',serif;margin:1.2rem 0 .4rem", text:"Round " + r + " · " + ROUND_DAYS[r - 1] + (det ? " · " + row.rounds[r - 1] + " points" : "")});
+        out.appendChild(h);
+        if (!det){ out.appendChild(el("p", {class:"hint", text:"Didn't play this round, so 0 points."})); return; }
+        var tb = el("tbody");
+        QUIZ_ROUNDS[r - 1].forEach(function(Q, qi){
+          var d = det[qi] || {p:0, miss:true}, ans, why;
+          if (d.t != null){
+            ans = d.t + (d.rev ? " (allowed on review)" : "");
+            if (d.N <= 1) why = "Only player in this round, so full marks.";
+            else if (d.n === 1) why = "Coreen! Nobody else of the " + d.N + " players said it.";
+            else why = (d.n - 1) + " of the other " + (d.N - 1) + " players also said it: 100 × " + (d.N - d.n) + " ÷ " + (d.N - 1) + " = " + d.p + ".";
+          } else {
+            ans = d.tries && d.tries.length ? "Tried: " + d.tries.join(", ") : "—";
+            why = d.miss ? "Not answered (left before this question)." : (d.tries && d.tries.length ? "No right answer before the clock ran out." : "Ran out of time.");
+          }
+          tb.appendChild(el("tr", null, [el("td", {class:"hint", text:"Q" + (qi + 1)}),
+            el("td", null, [el("div", {class:"hint", style:"font-size:.85rem", text:Q.q}), el("b", {text:ans})]),
+            el("td", {style:"font-weight:700;white-space:nowrap;color:" + (d.p === 100 && d.t != null ? "var(--gold, #f4d68a)" : d.p === 0 ? "var(--danger)" : "inherit"), text:d.p + " pts"}),
+            el("td", {class:"hint", style:"font-size:.85rem", text:why})]));
+        });
+        out.appendChild(el("div", {class:"tbl-wrap"}, [el("table", null, [tb])]));
+      });
+    }
+    sel.addEventListener("change", show);
+    p.appendChild(sel); p.appendChild(out);
+    p.appendChild(el("p", {class:"hint", style:"margin:1rem 0 0", text:"How points work: a right answer scores 100 × (players who didn't say it) ÷ (other players). A Coreen, which nobody else said, is 100. Wrong, timed out or not answered is 0."}));
+    show();
+    return p;
   }
   function cheaterPanel(){
     var p = el("div", {class:"panel"}, [el("h2", {text:"\ud83d\udea8 Cheater watch"}),
