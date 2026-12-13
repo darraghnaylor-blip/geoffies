@@ -625,7 +625,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
   // Pick from the team list, or choose "someone else" and type a name
   function personPicker(o){
     var clean = function(v){ return String(v || "").replace(/\s+/g, " ").trim(); };
-    var ppl = people().slice().sort(function(a, b){ return a.localeCompare(b); });
+    var ppl = o.free ? [] : people().slice().sort(function(a, b){ return a.localeCompare(b); });
     var txt = el("input", {type:"text", class:o.cls || null, maxlength:"60", autocomplete: o.self ? "name" : "off", disabled: o.disabled || null,
       placeholder: o.placeholder, "aria-label": o.label});
     if (!ppl.length){ txt.id = o.id; txt.value = o.value || ""; txt.addEventListener("input", function(){ o.onChange(clean(txt.value)); }); return {node: txt, reset: function(){ txt.value = ""; }}; }
@@ -699,6 +699,9 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     tickCountdown._open = open;
   }
   setInterval(tickCountdown, 1000);
+  var THING_RE = /\b(moment|moments|campaign|campaigns|ad|ads|advert|adverts|idea|ideas|quote|quotes|meme|memes|song|phrase|saying|shoot|pitch|project)\b/i;
+  // Is this award voted for with people's names (team list), or with anything at all?
+  function isPeopleCat(c){ if (!c) return true; if (c.free === true) return false; if (c.free === false) return true; return !THING_RE.test(c.name || ""); }
   function isWriteIn(c){ return !!c.writeIn || !(c.nominees || []).length; }
   function clone(o){ return JSON.parse(JSON.stringify(o || {})); }
   function uidGen(){ return "c" + Math.random().toString(36).slice(2, 9); }
@@ -787,11 +790,11 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       var wi = null;
       if (writeIn){
         var fid = "wi-" + c.id;
-        var pk = personPicker({id:fid, cls:"", value: isNom ? "" : current, disabled: !open, label: c.name,
-          choose: nomList.length ? "Pick someone from the team\u2026" : "Pick someone from the team\u2026", other:"\u270f\ufe0f Someone else, I'll type the name", placeholder:"Type their name",
+        var pk = personPicker({id:fid, cls:"", value: isNom ? "" : current, disabled: !open, label: c.name, free: !isPeopleCat(c),
+          choose:"Pick someone from the team\u2026", other:"\u270f\ufe0f Someone else, I'll type the name", placeholder: isPeopleCat(c) ? "Type their name" : "Type your answer",
           onChange:function(v){
             if (!v){ if (nomList.indexOf(state.ballot[c.id]) < 0) delete state.ballot[c.id]; updateCastbar(); return; }
-            state.ballot[c.id] = matchPerson(v) || v;
+            state.ballot[c.id] = isPeopleCat(c) ? (matchPerson(v) || v) : v;
             if (noms) noms.querySelectorAll("input").forEach(function(r){ r.checked = false; });
             updateCastbar();
           }});
@@ -2231,11 +2234,13 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       var noms = el("textarea", {class:"t", on:{input:function(e){ c.nominees = e.target.value.split("\n"); }}});
       noms.value = (c.nominees || []).join("\n");
       var wbox = el("input", {type:"checkbox", checked: !!c.writeIn, on:{change:function(e){ c.writeIn = e.target.checked; }}});
+      var fbox = el("input", {type:"checkbox", checked: !isPeopleCat(c), on:{change:function(e){ c.free = e.target.checked; }}});
       cp.appendChild(el("div", {class:"catedit"}, [
         el("label", {class:"f", text:"Category name"}), name,
         el("label", {class:"f", text:"One-line description"}), desc,
         el("label", {class:"f", text:"Nominees, one per line"}), noms,
         el("label", {class:"check"}, [wbox, "Let people vote for anyone by typing a name"]),
+        el("label", {class:"check"}, [fbox, "This award isn\u2019t for a person (people type any answer, no team list)"]),
         el("p", {class:"hint", text:"Leave the nominees empty to make it an open vote where people type any name."}),
         el("div", {class:"row", style:"margin-top:.7rem"}, [
           el("button", {class:"btn danger small", type:"button", on:{click:function(){ hostDraft.splice(i,1); forceHost(); }}, text:"Remove category"})
@@ -2416,7 +2421,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
   function saveCategories(){
     var clean = hostDraft.map(function(c){
       return {id:c.id || uidGen(), name:(c.name || "").trim(), description:(c.description || "").trim(),
-        nominees:(c.nominees || []).map(function(n){ return n.trim(); }).filter(Boolean), writeIn: !!c.writeIn};
+        nominees:(c.nominees || []).map(function(n){ return n.trim(); }).filter(Boolean), writeIn: !!c.writeIn, free: !isPeopleCat(c)};
     }).filter(function(c){ return c.name; });
     var cfg = clone(state.config || {}); cfg.categories = clean;
     if (cfg.votingOpen === undefined) cfg.votingOpen = false;
@@ -2525,7 +2530,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
           var raw = ch[cid].trim().replace(/\s+/g, " "); if (!raw) return;
           var name = resolveMerge(cid, raw);          // host's manual combines
           var label = keys[cid][norm(name)];
-          if (!label && people().length && isWriteIn(catById[cid])){
+          if (!label && people().length && isWriteIn(catById[cid]) && isPeopleCat(catById[cid])){
             var pm = matchPerson(name);
             if (!pm){                                 // not on the team list: held aside for the host to combine
               var u = byCat[cid].unmatched || (byCat[cid].unmatched = {});
