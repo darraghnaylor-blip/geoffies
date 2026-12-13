@@ -1377,7 +1377,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
   var QUIZ_ROUNDS = [
     [
     {"q": "Name an Irish supermarket or convenience chain.", "a": [["SuperValu", "Super Valu"], ["Dunnes Stores", "Dunnes"], ["Tesco", "Tesco Ireland"], ["Lidl"], ["Aldi"], ["Centra"], ["Spar"], ["Londis"], ["Mace"], ["Costcutter"], ["Daybreak"], ["Gala"], ["Eurospar"], ["Applegreen"], ["Circle K"]]},
-    {"q": "Name a Core charity or NGO client.", "a": [["Dublin Simon Community", "Simon Community", "Dublin Simon", "Simon"], ["Movember"], ["Irish Cancer Society"], ["Irish Heart Foundation"], ["Ruhama"], ["Children's Health Foundation", "CHF", "Childrens Health Foundation", "Crumlin"], ["AsIAm", "As I Am"], ["Chernobyl Children International", "Chernobyl Children", "CCI"]]},
+    {"q": "Name a Core charity or NGO client.", "a": [["Dublin Simon Community", "Simon Community", "Dublin Simon", "Simon"], ["Movember"], ["Irish Cancer Society", "Cancer Society", "ICS"], ["Irish Heart Foundation", "Heart Foundation"], ["Ruhama"], ["Children's Health Foundation", "CHF", "Childrens Health Foundation", "Children's Health", "Crumlin"], ["AsIAm", "As I Am"], ["Chernobyl Children International", "Chernobyl Children", "Chernobyl", "CCI"]]},
     {"q": "Name an Irish beer, stout or cider brand.", "a": [["Guinness", "Guinness stout"], ["Murphy's"], ["Beamish"], ["Smithwick's", "Smithwicks"], ["Harp"], ["Kilkenny"], ["Bulmers", "Magners"], ["Rockshore"], ["Hop House 13", "Hop House"], ["Heineken Ireland", "Heineken"], ["O'Hara's"], ["Rascals"], ["Wicklow Wolf"], ["Galway Bay"], ["Kinnegar"]]},
     {"q": "Name a Core client usually known by its initials.", "a": [["HSE", "Health Service Executive"], ["RSA", "Road Safety Authority"], ["CSO", "Central Statistics Office"], ["HSA", "Health and Safety Authority"], ["IDA", "IDA Ireland"], ["CRU", "Commission for Regulation of Utilities"], ["CORU"], ["KFC", "Kentucky Fried Chicken"]]},
     {"q": "Name an Irish phone or broadband provider.", "a": [["eir"], ["Vodafone"], ["Three"], ["Virgin Media", "Virgin"], ["Sky", "Sky Ireland"], ["Tesco Mobile"], ["48"], ["GoMo"], ["An Post Mobile"], ["Clear Mobile"], ["Lyca"], ["Digiweb"], ["Pure Telecom"], ["Imagine"], ["Meteor"]]},
@@ -1391,7 +1391,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     {"q": "Name an Irish crisp or snack brand.", "a": [["Tayto"], ["King"], ["Hunky Dorys", "Hunky Dorys crisps"], ["Keogh's"], ["O'Donnells"], ["Meanies"], ["Snax"], ["Perri"], ["Burger Bites"], ["Waffles"], ["Big Time"], ["Velvet Crunch"], ["Mr Porky"]]},
     {"q": "Name a Core media or entertainment client.", "a": [["Sky", "Sky Ireland"], ["Cúla4", "Cula 4", "Cúla 4"], ["The Irish Times", "Irish Times"]]},
     {"q": "Name an Irish bank, building society or credit union body.", "a": [["AIB"], ["Bank of Ireland", "BOI"], ["PTSB", "Permanent TSB"], ["EBS"], ["Credit Union", "Credit Unions", "ILCU"], ["Ulster Bank", "Ulster"], ["KBC"], ["An Post Money", "An Post"], ["Revolut"], ["N26"], ["Bunq"], ["Haven"], ["Finance Ireland"], ["Avant Money"], ["ICS Mortgages"]]},
-    {"q": "Name a Core client connected to health.", "a": [["HSE", "Health Service Executive"], ["National Ambulance Service"], ["Irish Cancer Society"], ["Irish Heart Foundation"], ["Children's Health Foundation", "CHF", "Childrens Health Foundation", "Crumlin"], ["Movember"], ["Health and Safety Authority", "HSA"]]},
+    {"q": "Name a Core client connected to health.", "a": [["HSE", "Health Service Executive"], ["National Ambulance Service", "Ambulance Service", "NAS"], ["Irish Cancer Society", "Cancer Society", "ICS"], ["Irish Heart Foundation", "Heart Foundation"], ["Children's Health Foundation", "CHF", "Childrens Health Foundation", "Children's Health", "Crumlin"], ["Movember"], ["Health and Safety Authority", "HSA"]]},
     {"q": "Name an Irish energy supplier.", "a": [["Electric Ireland", "ESB"], ["Bord Gáis Energy", "Bord Gais", "Bord Gáis"], ["SSE Airtricity", "Airtricity", "SSE"], ["Energia"], ["Flogas"], ["Panda Power"], ["Pinergy"], ["Community Power"], ["Yuno"], ["Waterpower"], ["Ecopower"], ["Iberdrola"], ["Calor"], ["Circle K"], ["Go"]]},
     {"q": "Name a copywriter in the creative team (any level).", "a": [["Shane O'Brien", "Shane", "O'Brien"], ["Mark Tuthill", "Mark", "Tuthill"], ["Aoife McCleary", "Aoife", "McCleary"], ["Conor McDevitt", "Conor", "McDevitt"], ["Ciaran O Suilleabhain", "Ciaran", "Suilleabhain"], ["Susan McGing", "Susan", "McGing"]]},
     {"q": "Name a design or editing tool used in agencies.", "a": [["Photoshop"], ["Illustrator"], ["InDesign"], ["After Effects", "AE"], ["Premiere Pro", "Premiere"], ["Figma"], ["Canva"], ["Keynote"], ["PowerPoint", "Power Point"], ["Final Cut Pro"], ["DaVinci Resolve", "Davinci", "Resolve"], ["Cinema 4D", "C4D"], ["Midjourney"], ["Lightroom"], ["Sketch"]]},
@@ -1403,23 +1403,18 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     {"q": "Name an Irish whiskey brand.", "a": [["Jameson"], ["Bushmills"], ["Powers"], ["Tullamore D.E.W.", "Tullamore Dew", "Tullamore"], ["Paddy"], ["Redbreast"], ["Teeling"], ["Writers' Tears", "Writers Tears"], ["Green Spot"], ["Yellow Spot"], ["Kilbeggan"], ["Midleton"], ["Roe & Co", "Roe and Co"], ["Connemara"], ["Method and Madness"]]},
     {"q": "Name a Core food and drink client.", "a": [["KFC", "Kentucky Fried Chicken"], ["National Dairy Council", "NDC"], ["Frank & Honest"]]},
     {"q": "Name an Irish insurance brand.", "a": [["FBD"], ["Aviva"], ["Allianz"], ["Zurich"], ["Liberty"], ["AXA"], ["Irish Life", "Irish Life Assurance"], ["VHI", "Vhi Healthcare"], ["Laya", "Laya Healthcare"], ["Irish Life Health"], ["123.ie"], ["Chill"], ["An Post Insurance"], ["Hiscox"], ["OUTsurance"]]},
-    {"q": "Name a Core client with 'Ireland' or 'Irish' in its name.", "a": [["Fáilte Ireland", "Failte"], ["IDA Ireland", "IDA"], ["The Irish Times", "Irish Times"], ["Irish Cancer Society"], ["Irish Heart Foundation"], ["Irish League of Credit Unions", "ILCU", "Credit Union", "Credit Unions"], ["Irish Prison Service"], ["Marketing Institute Ireland", "Marketing Institute", "MII"]]},
+    {"q": "Name a Core client with 'Ireland' or 'Irish' in its name.", "a": [["Fáilte Ireland", "Failte"], ["IDA Ireland", "IDA"], ["The Irish Times", "Irish Times"], ["Irish Cancer Society", "Cancer Society", "ICS"], ["Irish Heart Foundation", "Heart Foundation"], ["Irish League of Credit Unions", "ILCU", "Credit Union", "Credit Unions"], ["Irish Prison Service", "Prison Service", "IPS"], ["Marketing Institute Ireland", "Marketing Institute", "MII"]]},
     {"q": "Name an Irish broadcaster or radio station.", "a": [["RTÉ", "RTE", "RTE One", "RTÉ One"], ["Virgin Media Television", "Virgin Media One", "TV3", "Virgin TV"], ["TG4"], ["Today FM"], ["Newstalk"], ["2FM"], ["Spin 1038", "Spin", "Spin 103.8"], ["FM104", "FM 104"], ["98FM", "98 FM"], ["Q102", "Q 102"], ["Radio Nova", "Nova"], ["Beat 102 103", "Beat", "Beat FM"], ["iRadio"], ["Classic Hits"], ["Red FM"]]},
     {"q": "Name an art director in the creative team (any level).", "a": [["Rob Murray", "Rob", "Murray"], ["Helena Jones", "Helena", "Jones"], ["Austin Richards", "Austin", "Richards"], ["Laura Rice", "Laura", "Rice"], ["Fionán Healy", "Fionán", "Healy"], ["Edel Quinn", "Edel", "Quinn"], ["Maria Moran Delicado", "Maria", "Delicado"]]},
     {"q": "Name a car brand that advertises in Ireland.", "a": [["Toyota"], ["Volkswagen", "VW"], ["Hyundai"], ["Kia"], ["Ford"], ["Skoda", "Škoda"], ["Audi"], ["BMW"], ["Mercedes-Benz", "Mercedes"], ["Nissan"], ["Renault"], ["Tesla"], ["Peugeot"], ["Volvo"], ["BYD"]]},
     {"q": "Name a creative with 20 or more years' experience.", "a": [["Shane O'Brien", "Shane", "O'Brien"], ["Rob Murray", "Rob", "Murray"], ["Helena Jones", "Helena", "Jones"], ["Austin Richards", "Austin", "Richards"], ["Mark Tuthill", "Mark", "Tuthill"], ["Fionán Healy", "Fionán", "Healy"], ["Ciaran Moran", "Ciaran", "Moran"]]},
     {"q": "Name an international ad festival or award.", "a": [["Cannes Lions", "Cannes", "Cannes Lion"], ["D&AD", "DandAD", "D and AD"], ["One Show", "The One Show"], ["Clio", "Clios", "Clio Awards"], ["Effies", "Effie", "Effie Awards"], ["ADC"], ["Eurobest"], ["LIA", "London International Awards"], ["Spikes Asia"], ["Webby"], ["Shots"], ["Kinsale Sharks", "Sharks", "Kinsale Shark Awards", "Shark Awards"], ["Creative Circle"], ["Campaign Awards"], ["Andys"]]},
-    {"q": "Name a creative client that has won an Effie in Core.", "a": [["KFC", "Kentucky Fried Chicken"], ["Irish League of Credit Unions", "ILCU", "Credit Union", "Credit Unions"], ["Sky", "Sky Ireland"], ["NBI", "National Broadband Ireland"], ["Fáilte Ireland", "Failte"], ["Breast Cancer Ireland", "BCI"]]}
+    {"q": "Name a creative client that has won an Effie in Core.", "a": [["KFC", "Kentucky Fried Chicken"], ["Irish League of Credit Unions", "ILCU", "Credit Union", "Credit Unions"], ["Sky", "Sky Ireland"], ["NBI", "National Broadband Ireland"], ["Fáilte Ireland", "Failte"], ["Breast Cancer Ireland", "BCI", "Breast Cancer"]]}
     ]
   ];
 
   var QUIZ_SECS = 30, ROUND_DAYS = ["Monday", "Tuesday", "Wednesday"];
   var COREEN_AWARDS = [
-    {id:"__qcommon",  name:"Coreen: The Most Common Answer"},
-    {id:"__qunlucky", name:"Coreen: The “Unlucky, Try Again” Award"},
-    {id:"__qcoreens", name:"Coreen: The Most Coreens"},
-    {id:"__q3",       name:"Coreen: Third Place"},
-    {id:"__q2",       name:"Coreen: Second Place"},
     {id:"__q1",       name:"The Coreen Champion"}
   ];
   function quizState(){ return (state.config && state.config.quizState) || "off"; }
@@ -1818,14 +1813,14 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       var aps = qr.appeals || [];
       if (aps.length){
         p.appendChild(el("h3", {style:"font:700 1.1rem/1.2 'Bodoni Moda',serif;margin:1.3rem 0 .3rem", text:"Submitted for review (" + aps.length + ")"}));
-        p.appendChild(el("p", {class:"hint", style:"margin:0 0 .6rem", text:"Players think these should count. Allow makes the answer right for everyone who gave it, and rescores. Dismiss keeps it at 0 for this player."}));
+        p.appendChild(el("p", {class:"hint", style:"margin:0 0 .6rem", text:"Players think these should count. Choose whether it's the same as an answer already in the bank (so it shares that answer's count) or a brand-new answer, then press Allow. Everyone who gave it is rescored. Dismiss keeps it at 0 for this player."}));
         aps.forEach(function(a){
           var rq = a.key.split("-"), r = +rq[0], qi = +rq[1];
           p.appendChild(el("div", {class:"mcat"}, [
             el("h3", {text:"R" + r + " Q" + (qi + 1) + ". " + QUIZ_ROUNDS[r - 1][qi].q}),
-            el("div", {class:"mrow"}, [el("span", {class:"n", text:"“" + a.text + "”"}), el("span", {class:"c", text:"from " + a.name}),
-              el("button", {class:"btn small", type:"button", text:"Allow", on:{click:function(){ allowQuiz(a.key, a.text); }}}),
-              el("button", {class:"btn ghost small", type:"button", text:"Dismiss", on:{click:function(){ state.quizDismissed = state.quizDismissed || {}; state.quizDismissed[a.id] = true; saveAccept("Dismissed."); }}})])
+            el("div", {class:"mrow", style:"flex-wrap:wrap"}, [el("span", {class:"n", text:"“" + a.text + "”"}), el("span", {class:"c", text:"from " + a.name}),
+            ].concat(allowPicker(a.key, a.text, true)).concat([
+              el("button", {class:"btn ghost small", type:"button", text:"Dismiss", on:{click:function(){ state.quizDismissed = state.quizDismissed || {}; state.quizDismissed[a.id] = true; saveAccept("Dismissed."); }}})]))
           ]));
         });
       }
@@ -1837,8 +1832,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
           var rq = key.split("-"), r = +rq[0], qi = +rq[1];
           var blk = el("div", {class:"mcat"}, [el("h3", {text:"R" + r + " Q" + (qi + 1) + ". " + QUIZ_ROUNDS[r - 1][qi].q})]);
           Object.keys(un[key]).forEach(function(raw){
-            blk.appendChild(el("div", {class:"mrow"}, [el("span", {class:"n", text:raw}), el("span", {class:"c", text: un[key][raw] + (un[key][raw] === 1 ? " player" : " players")}),
-              el("button", {class:"btn ghost small", type:"button", text:"Allow", on:{click:function(){ allowQuiz(key, raw); }}})]));
+            blk.appendChild(el("div", {class:"mrow", style:"flex-wrap:wrap"}, [el("span", {class:"n", text:raw}), el("span", {class:"c", text: un[key][raw] + (un[key][raw] === 1 ? " player" : " players")})].concat(allowPicker(key, raw, false))));
           });
           p.appendChild(blk);
         });
@@ -1847,7 +1841,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       if (ak.length){
         var ul = el("ul", {class:"mlist"});
         ak.forEach(function(key){ Object.keys(acc[key]).forEach(function(k){
-          ul.appendChild(el("li", null, [el("span", {text: key.replace(/^(\d)-(\d+)$/, function(_, r, q){ return "R" + r + " Q" + (+q + 1); }) + ": “" + acc[key][k] + "” allowed"}),
+          ul.appendChild(el("li", null, [el("span", {text: key.replace(/^(\d)-(\d+)$/, function(_, r, q){ return "R" + r + " Q" + (+q + 1); }) + ": " + (String(acc[key][k]).charAt(0) === "=" ? "\u201c" + (acc[key][k].split("|")[1] || k) + "\u201d counts as " + acc[key][k].slice(1).split("|")[0] : "\u201c" + acc[key][k] + "\u201d allowed as a new answer")}),
             el("button", {class:"btn ghost small", type:"button", text:"Undo", on:{click:function(){ delete state.quizAccept[key][k]; saveAccept("Allowance removed."); }}})]));
         }); });
         p.appendChild(ul);
@@ -1881,11 +1875,33 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     return state.db.doc(QUIZ_ACCEPT_PATH).set({qs: state.quizAccept || {}, dismissed: state.quizDismissed || {}}).then(function(){ toast(msg); scoreQuiz(true); })
       .catch(function(){ toast("That didn't save. Try again."); });
   }
-  function allowQuiz(key, raw){
+  // An allowance either links a typed answer to an existing answer ("=Canonical") or adds it as a new answer (the raw text)
+  function accKey(m, norm){ var v = m[norm]; return typeof v === "string" && v.charAt(0) === "=" ? v.slice(1).split("|")[0] : "+" + norm; }
+  function allowQuiz(key, raw, asCanon){
     var r = +key.split("-")[0], qi = +key.split("-")[1];
     state.quizAccept = state.quizAccept || {}; state.quizAccept[key] = state.quizAccept[key] || {};
-    state.quizAccept[key][qNorm(raw, QUIZ_ROUNDS[r - 1][qi].strip)] = raw;
-    saveAccept("Allowed “" + raw + "”.");
+    state.quizAccept[key][qNorm(raw, QUIZ_ROUNDS[r - 1][qi].strip)] = asCanon ? "=" + asCanon + "|" + raw : raw;
+    saveAccept(asCanon ? "\u201c" + raw + "\u201d now counts as " + asCanon + "." : "Allowed \u201c" + raw + "\u201d as a new answer.");
+  }
+  function words(t){ return String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, " and ").split(/[^a-z0-9]+/).filter(function(w){ return w.length > 2 && ["the","and","irish","ireland","group","ltd"].indexOf(w) < 0; }); }
+  function guessCanon(r, qi, raw){
+    var Q = QUIZ_ROUNDS[r - 1][qi], n = qNorm(raw, Q.strip), best = null, bestS = 0;
+    if (!n) return null;
+    Q.a.forEach(function(ans){ ans.forEach(function(al){
+      var m = qNorm(al, Q.strip); if (!m) return;
+      var sc = m === n ? 100 : (m.indexOf(n) >= 0 || n.indexOf(m) >= 0) ? 50 + Math.min(m.length, n.length) : (lev(n, m) <= 3 ? 30 - lev(n, m) : 0);
+      var tw = words(raw), aw = words(al), shared = tw.filter(function(w){ return aw.indexOf(w) >= 0; }).length;
+      if (shared) sc = Math.max(sc, 20 + 10 * shared);
+      if (sc > bestS){ bestS = sc; best = ans[0]; }
+    }); });
+    return best;
+  }
+  function allowPicker(key, raw, primary){
+    var rq = key.split("-"), r = +rq[0], qi = +rq[1], Q = QUIZ_ROUNDS[r - 1][qi], g = guessCanon(r, qi, raw);
+    var sel = el("select", {class:"t", "aria-label":"Count it as", style:"width:auto;max-width:16rem;padding:.35rem .5rem;font-size:.9rem"});
+    sel.appendChild(el("option", {value:"", text:"A new answer: \u201c" + raw + "\u201d", selected: g ? null : true}));
+    Q.a.forEach(function(ans){ sel.appendChild(el("option", {value:ans[0], text:"Same as: " + ans[0], selected: g === ans[0] ? true : null})); });
+    return [sel, el("button", {class: primary ? "btn small" : "btn ghost small", type:"button", text:"Allow", on:{click:function(){ allowQuiz(key, raw, sel.value || null); }}})];
   }
   function scoreQuiz(quiet){
     return Promise.all([state.db.collection("quiz").get(), state.db.collection("appeals").get().catch(function(){ return {docs:[]}; })]).then(function(two){
@@ -1904,11 +1920,11 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
             if (a.canon) return a.canon;
             var ap = (apMap[pl._id] || {})[qi], hit = null;
             if (ap != null){
-              if ((acc[key] || {})[qNorm(ap, Q.strip)]) return "+" + qNorm(ap, Q.strip);
+              if ((acc[key] || {})[qNorm(ap, Q.strip)]) return accKey(acc[key], qNorm(ap, Q.strip));
               if (!dismissed[pl._id + "-" + qi]) appealList.push({key: key, id: pl._id + "-" + qi, name: pl.name, text: ap, tried: a.wrong || []});
             }
             var tries = (a.wrong || []).slice().reverse();
-            tries.forEach(function(w){ if (!hit && (acc[key] || {})[qNorm(w, Q.strip)]) hit = "+" + qNorm(w, Q.strip); });
+            tries.forEach(function(w){ if (!hit && (acc[key] || {})[qNorm(w, Q.strip)]) hit = accKey(acc[key], qNorm(w, Q.strip)); });
             if (!hit) tries.forEach(function(w){ unlisted[key] = unlisted[key] || {}; unlisted[key][w] = (unlisted[key][w] || 0) + 1; });
             return hit;
           });
