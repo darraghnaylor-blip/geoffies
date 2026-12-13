@@ -429,6 +429,9 @@ footer.foot{position:relative}
 .picker select:focus,.picker input:focus{border-color:var(--gold);outline:none}
 .picker select option{background:var(--panel);color:var(--ink)}
 .picker input[hidden]{display:none}
+.flappy{position:fixed;inset:0;z-index:95;background:#0d0804;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+.flappy canvas{display:block}
+.flappy-x{position:absolute;top:calc(env(safe-area-inset-top,0px) + .8rem);right:1rem;width:44px;height:44px;border-radius:50%;border:1px solid rgba(244,214,138,.5);background:rgba(0,0,0,.4);color:#f4d68a;font-size:1.6rem;line-height:1;cursor:pointer;z-index:2}
 .cz-quip{display:block;flex-basis:100%;margin-top:.35rem;font-style:italic;opacity:.85;font-size:.95rem}
 .cz-qhint{font-size:.82rem;opacity:.7;margin:.8rem 0 0;text-align:center}
 .cz-result.rev{background:color-mix(in srgb,var(--qa) 14%,var(--panel));border:2px solid var(--qa)}.cz-result.rev b{color:var(--qa)}
@@ -1226,7 +1229,8 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     g.gain.setValueAtTime(Math.min(0.5, 0.08 + v / 40), t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
     o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.22);
   }
-  HERO_IMG.addEventListener("click", function(){
+  HERO_IMG.addEventListener("click", function(){ flappyGeoff(); });
+  function headPop(){
     if (headFlying){ headFlying.vy = -16; headFlying.vx = (Math.random() < .5 ? -1 : 1) * (8 + Math.random() * 6); boingSound(16); return; }
     var r = HERO_IMG.getBoundingClientRect(), s = r.width / HEAD_BOX.size;
     var head = el("img", {class:"flyhead", src:HEAD_SRC, alt:""});
@@ -1259,7 +1263,155 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     }
     function finish(){ HERO_IMG.src = HERO_SRC; head.remove(); headFlying = null; }
     requestAnimationFrame(step);
-  });
+  }
+
+  // 1b. Flappy Geoff: click the trophy to play
+  var FLAPPY_WALLS = ["AMENDS","DEADLINE","LEGAL","BUDGET","FEEDBACK","SCOPE CREEP","V27 FINAL","CLIENT CALL","TIMESHEETS","WIP","RESIZES","SIGN-OFF","MAKE IT POP","ROUND 2","QR CODE","BIGGER LOGO","PER MY LAST","ASAP"];
+  var FLAPPY_OVER = ["Geoff has been cut in amends.","That's a no from the client.","Flew straight into legal.","Scope crept up on you.","Back to the WIP, so.","Ah here.","The deadline got him.","Let's take that offline.","Not signed off.","Ctrl+Z that flight."];
+  function flappyGeoff(){
+    if (document.getElementById("flappy")) return;
+    unlockAudio();
+    var ov = el("div", {id:"flappy", class:"flappy", role:"dialog", "aria-modal":"true", "aria-label":"Flappy Geoff"});
+    var cv = document.createElement("canvas"); ov.appendChild(cv);
+    var x = el("button", {class:"flappy-x", type:"button", "aria-label":"Close the game", text:"\u00d7"}); ov.appendChild(x);
+    document.body.appendChild(ov); var oldOverflow = document.body.style.overflow; document.body.style.overflow = "hidden";
+    var ctx = cv.getContext("2d"), img = new Image(); img.src = HEAD_SRC;
+    var W, H, dpr;
+    function size(){ dpr = Math.min(2, window.devicePixelRatio || 1); W = window.innerWidth; H = window.innerHeight; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px"; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    size(); window.addEventListener("resize", size);
+    var best = 0; try { best = +localStorage.getItem("geoffies-flappy") || 0; } catch(e){}
+    var mode = "ready", bird, pipes, score = 0, spawnT, overAt = 0, quip = "", raf, last = performance.now(), t = 0;
+    var board = null, myName = fullName(state.voterName) ? state.voterName : "";
+    function loadBoard(){
+      if (!state.db){ board = []; return; }
+      state.db.collection("flappy").get().then(function(qs){
+        board = qs.docs.map(function(d){ return d.data() || {}; }).filter(function(x){ return x.name && typeof x.score === "number"; })
+          .sort(function(a, b){ return b.score - a.score || a.at - b.at; }).slice(0, 8);
+      }).catch(function(){ board = []; });
+    }
+    loadBoard();
+    function postScore(sc){
+      if (!state.db || !state.uid || !myName || sc <= 0) return;
+      var ref = state.db.doc("flappy/" + state.uid);
+      ref.get().then(function(snap){
+        var prev = snap && snap.exists ? (snap.data() || {}).score || 0 : 0;
+        if (sc <= prev && snap.exists && (snap.data() || {}).name === myName) return;
+        return ref.set({name: myName, score: Math.max(sc, prev), at: Date.now()});
+      }).then(loadBoard).catch(function(){});
+    }
+    function dims(){ var u = Math.min(H, W * 1.6); var lvl = Math.min(1, score / 30);   // speeds up and tightens as you score
+      return {g: u * 2.15, flap: -u * 0.58, speed: Math.max(170, u * (0.38 + 0.12 * lvl)), gap: Math.max(135, u * (0.235 - 0.03 * lvl)), pw: Math.max(58, u * 0.09), bh: Math.max(44, u * 0.075), floor: H - Math.max(26, H * 0.05)}; }
+    function reset(){ var d = dims(); bird = {x: W * 0.28, y: H * 0.42, vy: 0}; pipes = []; score = 0; spawnT = 0.9; }
+    reset();
+    function flapSound(){ if (!audioOK()) return; var tt = actx.currentTime, o = actx.createOscillator(), g = actx.createGain(); o.type = "triangle"; o.frequency.setValueAtTime(420, tt); o.frequency.exponentialRampToValueAtTime(760, tt + 0.08); g.gain.setValueAtTime(0.18, tt); g.gain.exponentialRampToValueAtTime(0.001, tt + 0.12); o.connect(g); g.connect(actx.destination); o.start(tt); o.stop(tt + 0.13); }
+    function dingSound(){ if (!audioOK()) return; var tt = actx.currentTime; [988, 1319].forEach(function(f, i){ var o = actx.createOscillator(), g = actx.createGain(), s0 = tt + i * 0.07; o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(0.0001, s0); g.gain.exponentialRampToValueAtTime(0.2, s0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, s0 + 0.25); o.connect(g); g.connect(actx.destination); o.start(s0); o.stop(s0 + 0.3); }); }
+    function flap(){
+      if (mode === "over"){ if (performance.now() - overAt < 600) return; reset(); mode = "ready"; return; }
+      if (mode === "ready") mode = "play";
+      bird.vy = dims().flap; flapSound();
+    }
+    function crash(){
+      if (mode !== "play") return; mode = "over"; overAt = performance.now(); boingSound(14);
+      quip = FLAPPY_OVER[Math.floor(Math.random() * FLAPPY_OVER.length)];
+      if (score > best){ best = score; try { localStorage.setItem("geoffies-flappy", String(best)); } catch(e){} if (score >= 5) confetti(80); }
+      postScore(score);
+    }
+    function update(dt){
+      var d = dims(); t += dt;
+      if (mode === "ready"){ bird.y = H * 0.42 + Math.sin(t * 3) * H * 0.015; return; }
+      bird.vy += d.g * dt; bird.y += bird.vy * dt;
+      var bw = d.bh * 179 / 226, r = d.bh * 0.36, cx = bird.x + bw / 2, cy = bird.y + d.bh / 2;
+      if (bird.y + d.bh >= d.floor){ bird.y = d.floor - d.bh; bird.vy = 0; crash(); }
+      if (bird.y < -d.bh) { bird.y = -d.bh; bird.vy = 0; }
+      if (mode !== "play") return;
+      spawnT -= dt;
+      if (spawnT <= 0){ spawnT = 1.35 - 0.2 * Math.min(1, score / 30); var m = H * 0.12; var gy = m + Math.random() * (d.floor - m * 2 - d.gap); pipes.push({x: W + 10, gy: gy, label: FLAPPY_WALLS[Math.floor(Math.random() * FLAPPY_WALLS.length)], passed: false}); }
+      pipes.forEach(function(pp){
+        pp.x -= d.speed * dt;
+        if (!pp.passed && pp.x + d.pw < bird.x){ pp.passed = true; score++; dingSound(); }
+        if (cx + r > pp.x && cx - r < pp.x + d.pw && (cy - r < pp.gy || cy + r > pp.gy + d.gap)) crash();
+      });
+      pipes = pipes.filter(function(pp){ return pp.x > -d.pw - 20; });
+    }
+    function pillar(px, top, h, pw, label, flip){
+      if (h <= 0) return;
+      var g = ctx.createLinearGradient(px, 0, px + pw, 0);
+      g.addColorStop(0, "#8a6418"); g.addColorStop(0.35, "#f4d68a"); g.addColorStop(0.6, "#c99a3c"); g.addColorStop(1, "#6e4e12");
+      ctx.fillStyle = g; ctx.fillRect(px, top, pw, h);
+      var capH = Math.min(22, h), capY = flip ? top + h - capH : top;
+      ctx.fillRect(px - 6, capY, pw + 12, capH);
+      ctx.strokeStyle = "rgba(40,25,5,.55)"; ctx.lineWidth = 2; ctx.strokeRect(px - 6, capY, pw + 12, capH);
+      if (h > 120){
+        ctx.save(); ctx.translate(px + pw / 2, top + h / 2); ctx.rotate(-Math.PI / 2);
+        ctx.fillStyle = "rgba(40,25,5,.75)"; ctx.font = "700 " + Math.round(pw * 0.32) + "px Jost, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(label, 0, 0); ctx.restore();
+      }
+    }
+    function centerText(txt, y, px, color, font){ ctx.fillStyle = color; ctx.font = font || ("700 " + px + "px 'Bodoni Moda', serif"); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(txt, W / 2, y); }
+    function draw(){
+      var d = dims();
+      var bg = ctx.createRadialGradient(W / 2, H * 0.35, 10, W / 2, H * 0.5, Math.max(W, H) * 0.8);
+      bg.addColorStop(0, "#3a2610"); bg.addColorStop(1, "#0d0804"); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      // curtains at the edges
+      for (var side = 0; side < 2; side++){
+        var cw = Math.min(90, W * 0.08), x0 = side ? W - cw : 0, cg = ctx.createLinearGradient(x0, 0, x0 + cw, 0);
+        cg.addColorStop(side ? 1 : 0, "#7d111c"); cg.addColorStop(side ? 0 : 1, "rgba(125,17,28,0)"); ctx.fillStyle = cg; ctx.fillRect(x0, 0, cw, H);
+      }
+      pipes.forEach(function(pp){ pillar(pp.x, 0, pp.gy, d.pw, pp.label, true); pillar(pp.x, pp.gy + d.gap, d.floor - pp.gy - d.gap, d.pw, pp.label, false); });
+      ctx.fillStyle = "#1b1108"; ctx.fillRect(0, d.floor, W, H - d.floor);
+      ctx.fillStyle = "#c99a3c"; ctx.fillRect(0, d.floor, W, 3);
+      var bw = d.bh * 179 / 226, ang = mode === "ready" ? 0 : Math.max(-0.5, Math.min(1.2, bird.vy / (H * 1.1)));
+      ctx.save(); ctx.translate(bird.x + bw / 2, bird.y + d.bh / 2); ctx.rotate(ang);
+      if (img.complete) ctx.drawImage(img, -bw / 2, -d.bh / 2, bw, d.bh); else { ctx.fillStyle = "#f4d68a"; ctx.beginPath(); ctx.arc(0, 0, d.bh / 2, 0, 7); ctx.fill(); }
+      ctx.restore();
+      var big = Math.round(Math.min(W, H) * 0.09);
+      if (mode !== "ready") centerText(String(score), H * 0.12, big, "#fff6df");
+      if (mode === "ready"){
+        centerText("Flappy Geoff", H * 0.2, Math.round(big * 0.9), "#f4d68a");
+        centerText("Tap, click or press Space to flap", H * 0.27, 0, "#f5e8cc", "500 " + Math.max(16, Math.round(big * 0.28)) + "px Jost, sans-serif");
+        centerText("Dodge the amends. Best: " + best, H * 0.32, 0, "#b39b72", "500 " + Math.max(14, Math.round(big * 0.24)) + "px Jost, sans-serif");
+      }
+      if (mode === "over"){
+        ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.fillRect(0, 0, W, H);
+        centerText(quip, H * 0.36, Math.round(big * 0.55), "#f4d68a");
+        centerText("Score " + score + "  \u00b7  Best " + best, H * 0.45, 0, "#fff6df", "700 " + Math.max(18, Math.round(big * 0.36)) + "px Jost, sans-serif");
+        if (score && score >= best) centerText("New personal best!", H * 0.51, 0, "#f4d68a", "600 " + Math.max(15, Math.round(big * 0.26)) + "px Jost, sans-serif");
+        centerText("Tap to go again", H * 0.58, 0, "#b39b72", "500 " + Math.max(15, Math.round(big * 0.26)) + "px Jost, sans-serif");
+      }
+      if (mode !== "play") drawBoard(mode === "ready" ? H * 0.52 : H * 0.64);
+    }
+    function drawBoard(y0){
+      var fs = Math.max(14, Math.round(Math.min(W, H) * 0.024)), lh = fs * 1.55, colW = Math.min(360, W * 0.8), x0 = W / 2 - colW / 2;
+      var rows = Math.max(3, Math.floor((dims().floor - y0) / lh) - 1);
+      var shown = board && board.length ? Math.min(rows, board.length) : 1, bh2 = lh * (shown + (myName ? 1.7 : 2.6));
+      ctx.fillStyle = "rgba(13,8,4,.82)"; ctx.strokeStyle = "rgba(244,214,138,.35)"; ctx.lineWidth = 1;
+      ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x0 - 18, y0 - lh * 0.8, colW + 36, bh2, 12); else ctx.rect(x0 - 18, y0 - lh * 0.8, colW + 36, bh2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#f4d68a"; ctx.font = "700 " + Math.round(fs * 1.1) + "px Jost, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("\ud83c\udfc6 Office leaderboard", W / 2, y0);
+      if (!board){ ctx.fillStyle = "#b39b72"; ctx.font = "500 " + fs + "px Jost, sans-serif"; ctx.fillText("Loading\u2026", W / 2, y0 + lh); return; }
+      if (!board.length){ ctx.fillStyle = "#b39b72"; ctx.font = "500 " + fs + "px Jost, sans-serif"; ctx.fillText("No scores yet. Be the first!", W / 2, y0 + lh); }
+      board.slice(0, rows).forEach(function(r, i){
+        var y = y0 + lh * (i + 1.1), me = myName && normName(r.name) === normName(myName);
+        ctx.font = (me ? "700 " : "500 ") + fs + "px Jost, sans-serif"; ctx.fillStyle = me ? "#f4d68a" : "#f5e8cc";
+        ctx.textAlign = "left"; ctx.fillText((["\ud83e\udd47","\ud83e\udd48","\ud83e\udd49"][i] || (i + 1) + ".") + "  " + r.name, x0, y);
+        ctx.textAlign = "right"; ctx.fillText(String(r.score), x0 + colW, y);
+      });
+      if (!myName){ ctx.fillStyle = "#b39b72"; ctx.font = "500 " + Math.round(fs * 0.85) + "px Jost, sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("Pick your name on the voting page to get on the board", W / 2, y0 + lh * (Math.max(1, board.length) + 1.4)); }
+    }
+    function loop(now){ var dt = Math.min(0.033, (now - last) / 1000); last = now; update(dt); draw(); raf = requestAnimationFrame(loop); }
+    raf = requestAnimationFrame(loop);
+    function onDown(e){ if (e.target === x) return; e.preventDefault(); flap(); }
+    function onKey(e){
+      if (e.key === "Escape"){ e.preventDefault(); end(); return; }
+      if (e.key === " " || e.key === "ArrowUp" || e.key === "Enter"){ e.preventDefault(); e.stopPropagation(); flap(); }
+    }
+    function end(){ cancelAnimationFrame(raf); window.removeEventListener("resize", size); document.removeEventListener("keydown", onKey, true); ov.remove(); document.body.style.overflow = oldOverflow; if (HERO_IMG) HERO_IMG.focus && HERO_IMG.blur(); }
+    ov.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey, true);
+    x.addEventListener("click", end);
+    x.focus();
+  }
 
   // 2. Type "Geoff" (or "Jeff") anywhere: the page turns gold, with a choir
   var keyBuf = "", goldUntil = 0;
@@ -2194,6 +2346,11 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     function dzIdle(){
       dzRow.textContent = "";
       dzRow.appendChild(el("button", {class:"btn danger", type:"button", on:{click:dzConfirm}, text:"Clear all ballots"}));
+      dzRow.appendChild(el("button", {class:"btn ghost", type:"button", text:"Clear Flappy Geoff scores", on:{click:function(e){
+        var b = e.currentTarget; b.disabled = true;
+        state.db.collection("flappy").get().then(function(qs){ return Promise.all(qs.docs.map(function(d){ return state.db.doc("flappy/" + d.id).delete(); })).then(function(){ toast("Cleared " + qs.docs.length + " Flappy Geoff scores."); }); })
+          .catch(function(){ toast("Couldn't clear the Flappy scores."); }).then(function(){ b.disabled = false; });
+      }}}));
     }
     function dzConfirm(){
       dzRow.textContent = "";
@@ -2234,7 +2391,11 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       var noms = el("textarea", {class:"t", on:{input:function(e){ c.nominees = e.target.value.split("\n"); }}});
       noms.value = (c.nominees || []).join("\n");
       var wbox = el("input", {type:"checkbox", checked: !!c.writeIn, on:{change:function(e){ c.writeIn = e.target.checked; }}});
-      var fbox = el("input", {type:"checkbox", checked: !isPeopleCat(c), on:{change:function(e){ c.free = e.target.checked; }}});
+      var fbox = el("input", {type:"checkbox", checked: !isPeopleCat(c), on:{change:function(e){
+        c.free = e.target.checked;
+        var cfg = clone(state.config || {}), live = (cfg.categories || []).filter(function(x){ return x.id === c.id; })[0];
+        if (live){ live.free = c.free; saveConfig(cfg, (c.name || "This award") + (c.free ? " now takes any answer." : " now uses the team list.")); }
+      }}});
       cp.appendChild(el("div", {class:"catedit"}, [
         el("label", {class:"f", text:"Category name"}), name,
         el("label", {class:"f", text:"One-line description"}), desc,
