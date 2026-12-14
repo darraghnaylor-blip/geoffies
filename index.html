@@ -1656,26 +1656,27 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     var wrap = el("div", {class:"cz"}); box.appendChild(wrap);
     wrap.appendChild(czLogo());
     wrap.appendChild(el("div", {class:"cz-sticker", text:"The quiz where being obscure pays off"}));
-    wrap.appendChild(el("p", {class:"cz-lede", text:"Three rounds, one a day. Give a right answer you think nobody else in the office will. Nobody else said it? That's a Coreen, and it's worth the full 100 points. Highest score wins."}));
+    wrap.appendChild(el("p", {class:"cz-lede", text:"Three rounds, a new one each day, and missed rounds stay open until Coreen closes. Give a right answer you think nobody else in the office will. Nobody else said it? That's a Coreen, and it's worth the full 100 points. Highest score wins."}));
     if (!state.configLoaded || !state.db){ wrap.appendChild(czNote("📡", state.loadFailed ? "Coreen couldn't reach its server. Check your connection and refresh." : "Loading…")); return; }
     if (state.quizMine === undefined){ wrap.appendChild(czNote("⏳", "Loading…")); return; }
     var track = el("div", {class:"cz-tickets"});
     [1, 2, 3].forEach(function(r){
-      var d = mine[r], cls = d && d.done ? "done" : (r === rnd ? "now" : (rnd && r < rnd ? "missed" : ""));
-      var stamp = d && d.done ? "PLAYED" : (r === rnd ? "OPEN" : (rnd && r < rnd ? "MISSED" : ""));
+      var d = mine[r], cls = d && d.done ? "done" : (rnd && r <= rnd ? "now" : "");
+      var stamp = d && d.done ? "PLAYED" : (r === rnd ? "OPEN" : (rnd && r < rnd ? "STILL OPEN" : ""));
       track.appendChild(el("div", {class:"cz-ticket r" + r + " " + cls}, [el("b", {text:"Round " + r}), el("span", {text:ROUND_DAYS[r - 1]}),
         stamp ? el("em", {class:"cz-stamp", text:stamp}) : null]));
     });
     wrap.appendChild(track);
-    if (mine[rnd] && !mine[rnd].done && !qp) lockUnfinished(rnd);
+    for (var lr = 1; lr <= rnd; lr++) if (mine[lr] && !mine[lr].done && !qp) lockUnfinished(lr);
     if (rnd && !mine[rnd]) wrap.appendChild(introPanel(rnd));
-    else if (rnd) wrap.appendChild(czNote("🎉", rnd < 3 ? "You've played today's round. Come back tomorrow for round " + (rnd + 1) + "!" : "That's all three rounds done. Scores are revealed at the ceremony on Thursday."));
-    else wrap.appendChild(czNote(st === "closed" ? "🔒" : "💤", st === "closed" ? "Coreen is closed. The winners are crowned at the ceremony." : "Coreen isn't open yet. Round 1 starts on Monday."));
+    for (var er = 1; er < rnd; er++) if (!mine[er]) wrap.appendChild(introPanel(er, true));
+    if (rnd && mine[rnd]) wrap.appendChild(czNote("🎉", rnd < 3 ? "You've played today's round. Come back tomorrow for round " + (rnd + 1) + "!" : "That's all three rounds done. Scores are revealed at the ceremony on Thursday."));
+    if (!rnd) wrap.appendChild(czNote(st === "closed" ? "🔒" : "💤", st === "closed" ? "Coreen is closed. The winners are crowned at the ceremony." : "Coreen isn't open yet. Round 1 starts on Monday."));
     if (!(state.config && state.config.quizBoard)) renderRelease(wrap);
     [3, 2, 1].forEach(function(r){ if (mine[r]) wrap.appendChild(roundSummary(r, mine[r], r === rnd)); });
     renderQuizBoard(wrap);
   }
-  function introPanel(rnd){
+  function introPanel(rnd, late){
     var rules = el("ul", {class:"cz-rules"}, [
       el("li", null, [el("i", {text:"☝️"}), el("span", {text:"One go per round. No restarts, no do-overs."})]),
       el("li", null, [el("i", {text:"⏱️"}), el("span", {text:QUIZ_SECS + " seconds per question. Wrong? Unlucky, try again, as many times as the clock allows."})]),
@@ -1684,7 +1685,8 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       el("li", null, [el("i", {text:"🙋"}), el("span", {text:"Sure you're right but it says wrong? Press Query. Your answer is locked in for the host to check, and you move on."})])
     ]);
     var nameVal = state.voterName || "";
-    var nameIn = personPicker({id:"quizName", cls:"t", value: nameVal, self:true, label:"Your full name",
+    var nid = late ? "quizName" + rnd : "quizName";
+    var nameIn = personPicker({id:nid, cls:"t", value: nameVal, self:true, label:"Your full name",
       choose:"Choose your name\u2026", other:"\u270f\ufe0f My name isn't here, I'll type it", placeholder:"Type your full name",
       onChange:function(v){ nameVal = exactPerson(v) || v; }}).node;
     var err = el("p", {role:"alert", style:"color:var(--qno);min-height:1.4em;margin:.4rem 0;font-weight:600"});
@@ -1696,8 +1698,9 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       startQuiz(rnd, n).catch(function(){ go.disabled = false; go.textContent = "Let's play round " + rnd + " →";
         err.textContent = "Couldn't start the round. It may have closed, or you've already played it. Refresh and try again."; });
     }}});
-    return el("div", {class:"cz-card"}, [el("h2", {text:"Round " + rnd + " · " + ROUND_DAYS[rnd - 1]}), rules,
-      el("label", {class:"f", for:"quizName", text:"Your full name"}), nameIn,
+    return el("div", {class:"cz-card"}, [el("h2", {text:(late ? "Missed it? Round " : "Round ") + rnd + " · " + ROUND_DAYS[rnd - 1]}),
+      late ? el("p", {class:"hint", style:"margin:0 0 .6rem", text:"Round " + rnd + " is still open, so you can catch up any time before Coreen closes. It counts towards your total."}) : null, rules,
+      el("label", {class:"f", for:nid, text:"Your full name"}), nameIn,
       el("p", {class:"hint", style:"margin:.4rem 0 0", text:"First and last name, the same one every day and on every device, so we know it's you and your rounds add up."}), err, go]);
   }
   function playPath(r){ return "quiz/" + state.uid + "_" + r; }
@@ -1840,7 +1843,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     var ans = d.answers || [], ok = ans.filter(function(a){ return a && a.canon; }).length, n = QUIZ_ROUNDS[r - 1].length;
     var appeals = (state.quizAppeals || {})[r] || {};
     var verdict = ((state.config && state.config.quizVerdicts) || {})[state.uid + "_" + r] || {};
-    ok += Object.keys(verdict).filter(function(k){ return verdict[k] === "a"; }).length;
+    ok += Object.keys(verdict).filter(function(k){ return verdict[k] === "a" || String(verdict[k]).indexOf("w:") === 0; }).length;
     var ul = el("ul", {class:"cz-ans"});
     QUIZ_ROUNDS[r - 1].forEach(function(Q, i){
       var a = ans[i], li = el("li");
@@ -1851,7 +1854,10 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
           relPts == null ? null : el("span", {class:"cz-chip " + (relPts === 100 ? "coreen" : "pts"), text: relPts === 100 ? "COREEN! 100 PTS" : relPts + " PTS"})]));
       } else {
         var tried = a && a.wrong && a.wrong.length ? a.wrong : [];
-        if (appeals[i] == null) li.appendChild(el("div", {class:"aa"}, [el("span", {class:"cz-chip no", text:"✗ 0 PTS"}),
+        var vw = verdict[i] && String(verdict[i]).indexOf("w:") === 0 ? String(verdict[i]).slice(2) : null;
+        if (appeals[i] == null && vw) li.appendChild(el("div", {class:"aa"}, [el("span", {class:"cz-chip ok", text:"\u2713 AMENDED: NOW RIGHT"}), el("span", {text:vw + " (allowed by the host)"}),
+            relPts == null ? null : el("span", {class:"cz-chip " + (relPts === 100 ? "coreen" : "pts"), text: relPts === 100 ? "COREEN! 100 PTS" : relPts + " PTS"})]));
+        else if (appeals[i] == null) li.appendChild(el("div", {class:"aa"}, [el("span", {class:"cz-chip no", text:"✗ 0 PTS"}),
           el("span", {text: tried.length ? "You tried: " + tried.join(", ") : (a ? "No answer before the clock ran out" : "Not answered")})]));
         if (appeals[i] != null){
           var v = verdict[i];
@@ -2060,7 +2066,12 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
   }
   function releaseQuiz(n){
     var qr = state.quizRes; if (!qr){ toast("Press Score Coreen first."); return; }
-    var board = qr.board.map(function(r){
+    var board = releaseBoard(n, qr);
+    var cfg = clone(state.config || {}); cfg.quizRelease = {through: n, at: Date.now(), board: board};
+    saveConfig(cfg, (n === 1 ? "Round 1" : "Rounds 1 and 2") + " scores released to players.");
+  }
+  function releaseBoard(n, qr){
+    return qr.board.map(function(r){
       var rounds = [], per = {}, total = 0;
       for (var k = 1; k <= n; k++){
         var s = r.rounds[k - 1]; rounds.push(s == null ? null : s); total += s == null ? 0 : s;
@@ -2069,8 +2080,6 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       return {name: r.name, rounds: rounds, per: per, total: total};
     }).filter(function(r){ return r.rounds.some(function(x){ return x != null; }); })
       .sort(function(a, b){ return b.total - a.total || a.name.localeCompare(b.name); });
-    var cfg = clone(state.config || {}); cfg.quizRelease = {through: n, at: Date.now(), board: board};
-    saveConfig(cfg, (n === 1 ? "Round 1" : "Rounds 1 and 2") + " scores released to players.");
   }
   function saveAccept(msg){
     return state.db.doc(QUIZ_ACCEPT_PATH).set({qs: state.quizAccept || {}, dismissed: state.quizDismissed || {}}).then(function(){ toast(msg); scoreQuiz(true); })
@@ -2152,7 +2161,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
               if (!dismissed[pl._id + "-" + qi]) appealList.push({key: key, id: pl._id + "-" + qi, name: pl.name, text: ap, tried: a.wrong || []});
             }
             var tries = (a.wrong || []).slice().reverse();
-            tries.forEach(function(w){ if (!hit && (acc[key] || {})[qNorm(w, Q.strip)]) hit = accKey(acc[key], qNorm(w, Q.strip)); });
+            tries.forEach(function(w){ if (!hit && (acc[key] || {})[qNorm(w, Q.strip)]){ hit = accKey(acc[key], qNorm(w, Q.strip)); verdicts[pl._id] = verdicts[pl._id] || {}; if (verdicts[pl._id][qi] == null) verdicts[pl._id][qi] = "w:" + w; } });
             if (!hit) tries.forEach(function(w){ unlisted[key] = unlisted[key] || {}; unlisted[key][w] = (unlisted[key][w] || 0) + 1;
               unlistedBy[key] = unlistedBy[key] || {}; unlistedBy[key][w] = unlistedBy[key][w] || []; if (unlistedBy[key][w].indexOf(pl.name) < 0) unlistedBy[key][w].push(pl.name); });
             return hit;
@@ -2202,7 +2211,13 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       var res = {at: Date.now(), players: board.length, roundsPlayed: roundsPlayed, board: board, awards: awards, unlisted: unlisted, unlistedBy: unlistedBy, appeals: appealList};
       return state.db.doc(QUIZ_RES_PATH).set(res).then(function(){
         var cfgV = (state.config && state.config.quizVerdicts) || {};
-        if (JSON.stringify(cfgV) !== JSON.stringify(verdicts)){ var cfg = clone(state.config || {}); cfg.quizVerdicts = verdicts; saveConfig(cfg); }
+        var cfg = clone(state.config || {}), changed = false;
+        if (JSON.stringify(cfgV) !== JSON.stringify(verdicts)){ cfg.quizVerdicts = verdicts; changed = true; }
+        if (cfg.quizRelease && cfg.quizRelease.through){   // keep released scores in step with amendments and late plays
+          var nb = releaseBoard(cfg.quizRelease.through, res);
+          if (JSON.stringify(nb) !== JSON.stringify(cfg.quizRelease.board)){ cfg.quizRelease.board = nb; changed = true; }
+        }
+        if (changed) saveConfig(cfg);
         state.quizRes = res; if (quiet !== true) toast("Scored " + board.length + (board.length === 1 ? " player." : " players.")); forceHost(); renderWinners();
       });
     }).catch(function(){ toast("Couldn't score Coreen. Try again."); });
@@ -2318,7 +2333,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
 
     box.appendChild(el("h1", {text:"Host controls"}));
     box.appendChild(el("div", {class:"row", style:"justify-content:space-between;margin-bottom:1.5rem"}, [
-      el("span", {class:"hint", style:"margin:0", text:"Only you can see this page. Version: Mon 14 Dec, 10:15pm."}),
+      el("span", {class:"hint", style:"margin:0", text:"Only you can see this page. Version: Mon 14 Dec, 10:45pm."}),
       el("button", {class:"btn ghost small", type:"button", on:{click:lockHost}, text:"Sign out"})
     ]));
 
