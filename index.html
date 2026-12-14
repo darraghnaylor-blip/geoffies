@@ -2333,7 +2333,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
 
     box.appendChild(el("h1", {text:"Host controls"}));
     box.appendChild(el("div", {class:"row", style:"justify-content:space-between;margin-bottom:1.5rem"}, [
-      el("span", {class:"hint", style:"margin:0", text:"Only you can see this page. Version: Mon 14 Dec, 10:45pm."}),
+      el("span", {class:"hint", style:"margin:0", text:"Only you can see this page. Version: Mon 14 Dec, 10:55pm."}),
       el("button", {class:"btn ghost small", type:"button", on:{click:lockHost}, text:"Sign out"})
     ]));
 
@@ -2346,6 +2346,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       el("p", {style:"margin:0 0 1rem"}, [el("span", {class:"big", id:"ballotCount", text: state.ballotCount == null ? "–" : String(state.ballotCount)}),
         el("span", {id:"ballotLabel", text: state.ballotCount === 1 ? " ballot cast so far" : " ballots cast so far"})]),
       el("details", {style:"margin:0 0 1rem"}, [el("summary", {style:"cursor:pointer;font-weight:500", text:"Who has voted"}), el("ul", {class:"voters", id:"voterList"})]),
+      el("details", {style:"margin:0 0 1rem", open: state.ballotPick ? true : null}, [el("summary", {style:"cursor:pointer;font-weight:500", text:"View someone's ballot"}), el("div", {id:"ballotView", style:"margin-top:.6rem"})]),
       el("div", {class:"row"}, [
         el("button", {class: open ? "btn ghost" : "btn", type:"button", on:{click:function(){
           var cfg = clone(state.config || {});
@@ -2375,7 +2376,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
         }}, text:"Clear schedule"})
       ])
     ]));
-    renderVoters();
+    renderVoters(); renderBallotView();
 
     // Count
     var countPanel = el("div", {class:"panel"}, [el("h2", {text:"Count the votes"})]);
@@ -2682,6 +2683,49 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       var dup = seen[normName(n)] > 1;
       ul.appendChild(el("li", {class: dup ? "dup" : null, text: n + (dup ? " (voted more than once)" : "")}));
     });
+  }
+  function renderBallotView(){
+    var box = document.getElementById("ballotView"); if (!box) return;
+    box.textContent = "";
+    var docs = state.ballotDocs || [];
+    if (!docs.length){ box.appendChild(el("p", {class:"hint", text:"No ballots yet."})); return; }
+    var groups = {};
+    docs.forEach(function(d){ var k = normName(d.voter); (groups[k] = groups[k] || []).push(d); });
+    var keys = Object.keys(groups).sort(function(a, b){ return groups[a][0].voter.localeCompare(groups[b][0].voter); });
+    var dups = keys.filter(function(k){ return groups[k].length > 1; });
+    if (dups.length) box.appendChild(el("p", {class:"hint", style:"color:var(--danger);margin:0 0 .6rem", text: dups.length + (dups.length === 1 ? " person has" : " people have") + " more than one ballot (marked \u00d72 below). Each ballot counts, so delete the extras."}));
+    var sel = el("select", {class:"t", "aria-label":"Voter", style:"max-width:22rem"}, [el("option", {value:"", text:"Choose a voter\u2026"})]);
+    keys.forEach(function(k){ var g = groups[k]; sel.appendChild(el("option", {value:k, text:g[0].voter + (g.length > 1 ? "  \u00d7" + g.length : ""), selected: state.ballotPick === k ? true : null})); });
+    var out = el("div");
+    function show(){
+      out.textContent = ""; state.ballotPick = sel.value; if (!sel.value) return;
+      var g = (groups[sel.value] || []).slice().sort(function(a, b){ return a.at - b.at; });
+      g.forEach(function(d, i){
+        var when = d.at ? new Date(d.at).toLocaleString(undefined, {weekday:"short", hour:"2-digit", minute:"2-digit"}) : "";
+        var card = el("div", {style:"border:1px solid var(--line);border-radius:6px;padding:.8rem 1rem;margin:.8rem 0"});
+        card.appendChild(el("p", {style:"margin:0 0 .5rem;font-weight:600", text:(g.length > 1 ? "Ballot " + (i + 1) + " of " + g.length + " \u00b7 " : "") + d.voter + (when ? " \u00b7 last saved " + when : "")}));
+        var tb = el("tbody");
+        cats().forEach(function(c){
+          var v = d.choices[c.id];
+          tb.appendChild(el("tr", null, [el("th", {style:"font-weight:500;text-align:left;padding-right:1rem", text:c.name}), el("td", {class: v ? null : "hint", text: v || "\u2014 no vote"})]));
+        });
+        card.appendChild(el("div", {class:"tbl-wrap"}, [el("table", null, [tb])]));
+        if (g.length > 1){
+          var del = el("button", {class:"btn ghost small", type:"button", text:"Delete this ballot", style:"margin-top:.6rem", on:{click:function(){
+            del.remove();
+            var yes = el("button", {class:"btn danger small", type:"button", text:"Yes, delete ballot " + (i + 1), style:"margin-top:.6rem", on:{click:function(){
+              yes.disabled = true;
+              state.db.doc("votes/" + d.id).delete().then(function(){ toast("Ballot deleted."); }).catch(function(){ toast("Couldn't delete that ballot."); yes.disabled = false; });
+            }}});
+            card.appendChild(yes);
+          }}});
+          card.appendChild(del);
+        }
+        out.appendChild(card);
+      });
+    }
+    sel.addEventListener("change", show);
+    box.appendChild(sel); box.appendChild(out); show();
   }
   function forceHost(){ if (document.activeElement) document.activeElement.blur(); renderHost(); }
 
@@ -3008,9 +3052,10 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
         var b = document.getElementById("ballotCount"), l = document.getElementById("ballotLabel");
         if (b) b.textContent = String(s.size);
         if (l) l.textContent = s.size === 1 ? " ballot cast so far" : " ballots cast so far";
+        state.ballotDocs = s.docs.map(function(d){ var x = d.data() || {}; return {id: d.id, voter: x.voter || "(no name)", choices: x.choices || {}, at: x.at || 0}; });
         state.voters = s.docs.map(function(d){ return (d.data() || {}).voter || "(no name, voted before names were added)"; })
           .sort(function(a,b){ return a.localeCompare(b); });
-        renderVoters();
+        renderVoters(); renderBallotView();
       }, function(){});
       state.db.doc(QUIZ_RES_PATH).get().then(function(s){
         var d = s.exists ? s.data() : null;
