@@ -2031,7 +2031,9 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
           var rq = key.split("-"), r = +rq[0], qi = +rq[1];
           var blk = el("div", {class:"mcat"}, [el("h3", {text:"R" + r + " Q" + (qi + 1) + ". " + QUIZ_ROUNDS[r - 1][qi].q})]);
           Object.keys(un[key]).forEach(function(raw){
-            blk.appendChild(el("div", {class:"mrow", style:"flex-wrap:wrap"}, [el("span", {class:"n", text:raw}), el("span", {class:"c", text: un[key][raw] + (un[key][raw] === 1 ? " player" : " players")})].concat(allowPicker(key, raw, false))));
+            var who = ((qr.unlistedBy || {})[key] || {})[raw] || [];
+            blk.appendChild(el("div", {class:"mrow", style:"flex-wrap:wrap"}, [el("span", {class:"n", text:raw}),
+              el("span", {class:"c", text: who.length ? who.join(", ") : un[key][raw] + (un[key][raw] === 1 ? " player" : " players")})].concat(allowPicker(key, raw, false))));
           });
           p.appendChild(blk);
         });
@@ -2108,7 +2110,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       two[1].docs.forEach(function(d){ apMap[d.id] = (d.data() || {}).items || {}; });
       var dismissed = state.quizDismissed || {}, appealList = [];
       var acc = state.quizAccept || {}, plays = qs.docs.map(function(d){ var x = d.data() || {}; x._id = d.id; return x; }).filter(function(d){ return d.name && d.round >= 1 && d.round <= 3; });
-      var people = {}, unlisted = {}, roundsPlayed = 0, common = [], verdicts = {};
+      var people = {}, unlisted = {}, unlistedBy = {}, roundsPlayed = 0, common = [], verdicts = {};
       [1, 2, 3].forEach(function(r){
         var rp = plays.filter(function(d){ return d.round === r; }); if (!rp.length) return;
         roundsPlayed++;
@@ -2126,7 +2128,8 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
             }
             var tries = (a.wrong || []).slice().reverse();
             tries.forEach(function(w){ if (!hit && (acc[key] || {})[qNorm(w, Q.strip)]) hit = accKey(acc[key], qNorm(w, Q.strip)); });
-            if (!hit) tries.forEach(function(w){ unlisted[key] = unlisted[key] || {}; unlisted[key][w] = (unlisted[key][w] || 0) + 1; });
+            if (!hit) tries.forEach(function(w){ unlisted[key] = unlisted[key] || {}; unlisted[key][w] = (unlisted[key][w] || 0) + 1;
+              unlistedBy[key] = unlistedBy[key] || {}; unlistedBy[key][w] = unlistedBy[key][w] || []; if (unlistedBy[key][w].indexOf(pl.name) < 0) unlistedBy[key][w].push(pl.name); });
             return hit;
           });
         });
@@ -2171,7 +2174,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
         __qunlucky: {winners: topBy(function(r){ return r.wrong; })},
         __qcommon: {winners: common.length ? [common[0].label] : [], detail: common.length ? common[0].n + " of " + common[0].N + " people said it for “" + common[0].q + "”" : ""}
       };
-      var res = {at: Date.now(), players: board.length, roundsPlayed: roundsPlayed, board: board, awards: awards, unlisted: unlisted, appeals: appealList};
+      var res = {at: Date.now(), players: board.length, roundsPlayed: roundsPlayed, board: board, awards: awards, unlisted: unlisted, unlistedBy: unlistedBy, appeals: appealList};
       return state.db.doc(QUIZ_RES_PATH).set(res).then(function(){
         var cfgV = (state.config && state.config.quizVerdicts) || {};
         if (JSON.stringify(cfgV) !== JSON.stringify(verdicts)){ var cfg = clone(state.config || {}); cfg.quizVerdicts = verdicts; saveConfig(cfg); }
@@ -2290,7 +2293,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
 
     box.appendChild(el("h1", {text:"Host controls"}));
     box.appendChild(el("div", {class:"row", style:"justify-content:space-between;margin-bottom:1.5rem"}, [
-      el("span", {class:"hint", style:"margin:0", text:"Only you can see this page. Version: Mon 14 Dec, 10:40am."}),
+      el("span", {class:"hint", style:"margin:0", text:"Only you can see this page. Version: Mon 14 Dec, 11:25am."}),
       el("button", {class:"btn ghost small", type:"button", on:{click:lockHost}, text:"Sign out"})
     ]));
 
