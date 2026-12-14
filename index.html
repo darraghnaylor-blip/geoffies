@@ -2042,7 +2042,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       if (ak.length){
         var ul = el("ul", {class:"mlist"});
         ak.forEach(function(key){ Object.keys(acc[key]).forEach(function(k){
-          ul.appendChild(el("li", null, [el("span", {text: key.replace(/^(\d)-(\d+)$/, function(_, r, q){ return "R" + r + " Q" + (+q + 1); }) + ": " + (String(acc[key][k]).charAt(0) === "=" ? "\u201c" + (acc[key][k].split("|")[1] || k) + "\u201d counts as " + acc[key][k].slice(1).split("|")[0] : "\u201c" + acc[key][k] + "\u201d allowed as a new answer")}),
+          ul.appendChild(el("li", null, [el("span", {text: key.replace(/^(\d)-(\d+)$/, function(_, r, q){ return "R" + r + " Q" + (+q + 1); }) + ": " + (String(acc[key][k]).charAt(0) === "=" ? "\u201c" + (acc[key][k].split("|")[1] || k) + "\u201d counts as " + answerLabel(key, acc[key][k].slice(1).split("|")[0]) : "\u201c" + acc[key][k] + "\u201d allowed as a new answer")}),
             el("button", {class:"btn ghost small", type:"button", text:"Undo", on:{click:function(){ delete state.quizAccept[key][k]; saveAccept("Allowance removed."); }}})]));
         }); });
         p.appendChild(ul);
@@ -2082,9 +2082,19 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     var r = +key.split("-")[0], qi = +key.split("-")[1];
     state.quizAccept = state.quizAccept || {}; state.quizAccept[key] = state.quizAccept[key] || {};
     state.quizAccept[key][qNorm(raw, QUIZ_ROUNDS[r - 1][qi].strip)] = asCanon ? "=" + asCanon + "|" + raw : raw;
-    saveAccept(asCanon ? "\u201c" + raw + "\u201d now counts as " + asCanon + "." : "Allowed \u201c" + raw + "\u201d as a new answer.");
+    saveAccept(asCanon ? "\u201c" + raw + "\u201d now counts as " + answerLabel(key, asCanon) + "." : "Allowed \u201c" + raw + "\u201d as a new answer.");
   }
   function words(t){ return String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, " and ").split(/[^a-z0-9]+/).filter(function(w){ return w.length > 2 && ["the","and","irish","ireland","group","ltd"].indexOf(w) < 0; }); }
+  // New answers the host has already allowed for this question (not links)
+  function addedAnswers(key){
+    var m = (state.quizAccept || {})[key] || {}, out = [];
+    Object.keys(m).forEach(function(n){ var v = String(m[n]); if (v.charAt(0) !== "=") out.push({norm:n, label:v}); });
+    return out.sort(function(a, b){ return a.label.localeCompare(b.label); });
+  }
+  function answerLabel(key, canon){
+    if (canon.charAt(0) === "+"){ var v = ((state.quizAccept || {})[key] || {})[canon.slice(1)]; return v && String(v).charAt(0) !== "=" ? String(v) : canon.slice(1); }
+    return canon;
+  }
   function guessCanon(r, qi, raw){
     var Q = QUIZ_ROUNDS[r - 1][qi], n = qNorm(raw, Q.strip), best = null, bestS = 0;
     if (!n) return null;
@@ -2095,6 +2105,13 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       if (shared) sc = Math.max(sc, 20 + 10 * shared);
       if (sc > bestS){ bestS = sc; best = ans[0]; }
     }); });
+    addedAnswers(r + "-" + qi).forEach(function(x){
+      if (x.norm === n) return;
+      var sc = (x.norm.indexOf(n) >= 0 || n.indexOf(x.norm) >= 0) ? 50 + Math.min(x.norm.length, n.length) : (lev(n, x.norm) <= 3 ? 30 - lev(n, x.norm) : 0);
+      var tw = words(raw), aw = words(x.label), shared = tw.filter(function(w){ return aw.indexOf(w) >= 0; }).length;
+      if (shared) sc = Math.max(sc, 20 + 10 * shared);
+      if (sc > bestS){ bestS = sc; best = "+" + x.norm; }
+    });
     return best;
   }
   function allowPicker(key, raw, primary){
@@ -2102,6 +2119,9 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     var sel = el("select", {class:"t", "aria-label":"Count it as", style:"width:auto;max-width:16rem;padding:.35rem .5rem;font-size:.9rem"});
     sel.appendChild(el("option", {value:"", text:"A new answer: \u201c" + raw + "\u201d", selected: g ? null : true}));
     Q.a.forEach(function(ans){ sel.appendChild(el("option", {value:ans[0], text:"Same as: " + ans[0], selected: g === ans[0] ? true : null})); });
+    var added = addedAnswers(key), myN = qNorm(raw, Q.strip);
+    added.forEach(function(x){ if (x.norm === myN) return;
+      sel.appendChild(el("option", {value:"+" + x.norm, text:"Same as: " + x.label + " (you added)", selected: g === "+" + x.norm ? true : null})); });
     return [sel, el("button", {class: primary ? "btn small" : "btn ghost small", type:"button", text:"Allow", on:{click:function(){ allowQuiz(key, raw, sel.value || null); }}})];
   }
   function scoreQuiz(quiet){
@@ -2298,7 +2318,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
 
     box.appendChild(el("h1", {text:"Host controls"}));
     box.appendChild(el("div", {class:"row", style:"justify-content:space-between;margin-bottom:1.5rem"}, [
-      el("span", {class:"hint", style:"margin:0", text:"Only you can see this page. Version: Mon 14 Dec, 11:50am."}),
+      el("span", {class:"hint", style:"margin:0", text:"Only you can see this page. Version: Mon 14 Dec, 10:15pm."}),
       el("button", {class:"btn ghost small", type:"button", on:{click:lockHost}, text:"Sign out"})
     ]));
 
