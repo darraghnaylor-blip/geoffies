@@ -758,6 +758,14 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       box.appendChild(el("p", {class:"note", text: state.isHost ? "No categories yet. Add them on the Host page." : "The ballot isn't ready yet. Check back soon."}));
       return;
     }
+    if (!isOpen() && !state.isHost){
+      var cfgO = state.config || {}, before = cfgO.opensAt && Date.now() < cfgO.opensAt;
+      box.appendChild(el("div", {class:"note", style:"text-align:center;padding:2rem 1rem"}, [
+        el("p", {style:"font-size:2.4rem;margin:0 0 .4rem", text: before ? "\ud83e\udd2b" : "\u2709\ufe0f"}),
+        el("p", {style:"margin:0", text: before ? "The categories are under wraps until voting opens." : "Voting has closed. The categories are sealed in their envelopes until the ceremony."})]));
+      updateCastbar();
+      return;
+    }
     var open = isOpen() && state.canVote;
     if (people().length){
       var dl = el("datalist", {id:"peopleList"});
@@ -2282,7 +2290,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
 
     box.appendChild(el("h1", {text:"Host controls"}));
     box.appendChild(el("div", {class:"row", style:"justify-content:space-between;margin-bottom:1.5rem"}, [
-      el("span", {class:"hint", style:"margin:0", text:"Only you can see this page. Version: Mon 14 Dec, 9:30am."}),
+      el("span", {class:"hint", style:"margin:0", text:"Only you can see this page. Version: Mon 14 Dec, 10:20am."}),
       el("button", {class:"btn ghost small", type:"button", on:{click:lockHost}, text:"Sign out"})
     ]));
 
