@@ -1824,7 +1824,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
         el("h2", {id:"cheatT", text:"CHEATER ALARM"}),
         el("p", {text: lines[(n - 1) % lines.length]}),
         el("p", {class:"hint", text:"You left the Coreen tab mid-question" + (n > 1 ? " (" + n + " times now)" : "") + ". The clock kept ticking, and the host can see it."}),
-        el("button", {class:"cz-go", type:"button", text:"I was checking Slack, honest", on:{click:function(){ box.remove(); var i = document.getElementById("qzIn"); if (i) i.focus(); }}})
+        el("button", {class:"cz-go", type:"button", text:"I was doing timesheets, I promise", on:{click:function(){ box.remove(); var i = document.getElementById("qzIn"); if (i) i.focus(); }}})
       ])]);
     document.body.appendChild(box); box.querySelector("button").focus(); siren();
     setTimeout(function(){ if (box.isConnected) box.remove(); }, 6000);
@@ -2290,7 +2290,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
 
     box.appendChild(el("h1", {text:"Host controls"}));
     box.appendChild(el("div", {class:"row", style:"justify-content:space-between;margin-bottom:1.5rem"}, [
-      el("span", {class:"hint", style:"margin:0", text:"Only you can see this page. Version: Mon 14 Dec, 10:20am."}),
+      el("span", {class:"hint", style:"margin:0", text:"Only you can see this page. Version: Mon 14 Dec, 10:30am."}),
       el("button", {class:"btn ghost small", type:"button", on:{click:lockHost}, text:"Sign out"})
     ]));
 
