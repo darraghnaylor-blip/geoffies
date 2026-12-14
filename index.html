@@ -2290,7 +2290,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
 
     box.appendChild(el("h1", {text:"Host controls"}));
     box.appendChild(el("div", {class:"row", style:"justify-content:space-between;margin-bottom:1.5rem"}, [
-      el("span", {class:"hint", style:"margin:0", text:"Only you can see this page. Version: Mon 14 Dec, 10:30am."}),
+      el("span", {class:"hint", style:"margin:0", text:"Only you can see this page. Version: Mon 14 Dec, 10:40am."}),
       el("button", {class:"btn ghost small", type:"button", on:{click:lockHost}, text:"Sign out"})
     ]));
 
@@ -2443,6 +2443,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       else groups.voting.push(pn);
     });
     groups.coreen.push(answersPanel());
+    groups.coreen.push(resetPanel());
     groups.coreen.push(cheaterPanel());
     var bar = el("div", {class:"htabs", role:"tablist"});
     var panes = {};
@@ -2476,6 +2477,53 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
         on:{click:function(){ state.coreenView = o[0]; try { localStorage.setItem("geoffies-coreenview", String(o[0])); } catch(e){} renderHost(); }}}));
     });
     return row;
+  }
+  function resetPanel(){
+    var p = el("div", {class:"panel"}, [el("h2", {text:"♻️ Reset a player's round"}),
+      el("p", {class:"hint", style:"margin:0 0 .8rem", text:"If Coreen glitched for someone, delete their play for that round so they can start it again. Their answers and queries for that round are removed. Ask them to refresh the page, then they can replay while the round is open."})]);
+    var out = el("div");
+    var load = el("button", {class:"btn ghost small", type:"button", text:"Load players", on:{click:show}});
+    p.appendChild(load); p.appendChild(out);
+    function show(){
+      load.disabled = true; load.textContent = "Loading…";
+      state.db.collection("quiz").get().then(function(qs){
+        load.remove(); out.textContent = "";
+        var plays = qs.docs.map(function(d){ var x = d.data() || {}; x._id = d.id; return x; }).filter(function(x){ return x.name && x.round; })
+          .sort(function(a, b){ return a.name.localeCompare(b.name) || a.round - b.round; });
+        if (!plays.length){ out.appendChild(el("p", {class:"hint", text:"Nobody has played yet."})); return; }
+        var names = []; plays.forEach(function(x){ if (names.indexOf(x.name) < 0) names.push(x.name); });
+        var sel = el("select", {class:"t", "aria-label":"Player", style:"max-width:22rem"}, [el("option", {value:"", text:"Choose a player…"})]);
+        names.forEach(function(n){ sel.appendChild(el("option", {value:n, text:n})); });
+        var list = el("div", {style:"margin-top:.8rem"});
+        sel.addEventListener("change", function(){
+          list.textContent = "";
+          plays.filter(function(x){ return x.name === sel.value; }).forEach(function(x){
+            var n = (x.answers || []).length, row = el("div", {class:"mrow", style:"flex-wrap:wrap"});
+            function idle(){
+              row.textContent = "";
+              row.appendChild(el("span", {class:"n", text:"Round " + x.round + " · " + ROUND_DAYS[x.round - 1]}));
+              row.appendChild(el("span", {class:"c", text:(x.done ? "Finished" : "Not finished") + " · " + n + "/" + QUIZ_ROUNDS[x.round - 1].length + " answered"}));
+              row.appendChild(el("button", {class:"btn ghost small", type:"button", text:"Reset", on:{click:confirm}}));
+            }
+            function confirm(){
+              row.lastChild.remove();
+              var yes = el("button", {class:"btn danger small", type:"button", text:"Yes, reset round " + x.round, on:{click:function(){
+                yes.disabled = true; yes.textContent = "Resetting…";
+                Promise.all([state.db.doc("quiz/" + x._id).delete(), state.db.doc("appeals/" + x._id).delete().catch(function(){})]).then(function(){
+                  row.textContent = ""; row.appendChild(el("span", {class:"n", text:"Round " + x.round + " reset. Ask " + x.name + " to refresh and play again."}));
+                  toast(x.name + "'s round " + x.round + " has been reset."); scoreQuiz(true).catch(function(){});
+                }).catch(function(){ toast("Couldn't reset that round."); idle(); });
+              }}});
+              row.appendChild(yes);
+              row.appendChild(el("button", {class:"btn ghost small", type:"button", text:"Cancel", on:{click:idle}}));
+            }
+            idle(); list.appendChild(row);
+          });
+        });
+        out.appendChild(sel); out.appendChild(list);
+      }).catch(function(){ load.disabled = false; load.textContent = "Load players"; toast("Couldn't load the plays."); });
+    }
+    return p;
   }
   function answersPanel(){
     var p = el("div", {class:"panel"}, [el("h2", {text:"🔍 Player answers"}),
