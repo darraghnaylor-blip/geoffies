@@ -2139,7 +2139,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       two[1].docs.forEach(function(d){ apMap[d.id] = (d.data() || {}).items || {}; });
       var dismissed = state.quizDismissed || {}, appealList = [];
       var acc = state.quizAccept || {}, plays = qs.docs.map(function(d){ var x = d.data() || {}; x._id = d.id; return x; }).filter(function(d){ return d.name && d.round >= 1 && d.round <= 3; });
-      var people = {}, unlisted = {}, unlistedBy = {}, roundsPlayed = 0, common = [], verdicts = {};
+      var people = {}, unlisted = {}, unlistedBy = {}, roundsPlayed = 0, common = [], verdicts = {}, tally = [];
       [1, 2, 3].forEach(function(r){
         var rp = plays.filter(function(d){ return d.round === r; }); if (!rp.length) return;
         roundsPlayed++;
@@ -2170,6 +2170,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
         keyed.forEach(function(ks){ ks.forEach(function(k, qi){ if (k) counts[qi][k] = (counts[qi][k] || 0) + 1; }); });
         counts.forEach(function(c, qi){ Object.keys(c).forEach(function(k){
           common.push({share: c[k] / N, n: c[k], N: N, label: k.charAt(0) === "+" ? (acc[r + "-" + qi] || {})[k.slice(1)] || k.slice(1) : k, q: Qs[qi].q});
+          tally.push({r: r, q: qi + 1, question: Qs[qi].q, answer: answerLabel(r + "-" + qi, k), n: c[k], N: N, pts: N > 1 ? Math.round(100 * (N - c[k]) / (N - 1)) : 100});
         }); });
         rp.forEach(function(pl, pi){
           var id = normName(pl.name), P = people[id] || (people[id] = {name: pl.name, rounds: [null, null, null], per: {}, coreens: 0, wrong: 0, away: 0, awayR: [0, 0, 0]});
@@ -2208,7 +2209,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
         __qunlucky: {winners: topBy(function(r){ return r.wrong; })},
         __qcommon: {winners: common.length ? [common[0].label] : [], detail: common.length ? common[0].n + " of " + common[0].N + " people said it for “" + common[0].q + "”" : ""}
       };
-      var res = {at: Date.now(), players: board.length, roundsPlayed: roundsPlayed, board: board, awards: awards, unlisted: unlisted, unlistedBy: unlistedBy, appeals: appealList};
+      var res = {at: Date.now(), players: board.length, roundsPlayed: roundsPlayed, board: board, awards: awards, unlisted: unlisted, unlistedBy: unlistedBy, appeals: appealList, tally: tally};
       return state.db.doc(QUIZ_RES_PATH).set(res).then(function(){
         var cfgV = (state.config && state.config.quizVerdicts) || {};
         var cfg = clone(state.config || {}), changed = false;
@@ -2333,7 +2334,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
 
     box.appendChild(el("h1", {text:"Host controls"}));
     box.appendChild(el("div", {class:"row", style:"justify-content:space-between;margin-bottom:1.5rem"}, [
-      el("span", {class:"hint", style:"margin:0", text:"Only you can see this page. Version: Mon 14 Dec, 10:55pm."}),
+      el("span", {class:"hint", style:"margin:0", text:"Only you can see this page. Version: Mon 14 Dec, 11:10pm."}),
       el("button", {class:"btn ghost small", type:"button", on:{click:lockHost}, text:"Sign out"})
     ]));
 
@@ -2347,6 +2348,8 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
         el("span", {id:"ballotLabel", text: state.ballotCount === 1 ? " ballot cast so far" : " ballots cast so far"})]),
       el("details", {style:"margin:0 0 1rem"}, [el("summary", {style:"cursor:pointer;font-weight:500", text:"Who has voted"}), el("ul", {class:"voters", id:"voterList"})]),
       el("details", {style:"margin:0 0 1rem", open: state.ballotPick ? true : null}, [el("summary", {style:"cursor:pointer;font-weight:500", text:"View someone's ballot"}), el("div", {id:"ballotView", style:"margin-top:.6rem"})]),
+      el("div", {class:"row", style:"margin:0 0 1rem"}, [el("button", {class:"btn", type:"button", text:"\u2b07\ufe0f Download all results (Excel)", on:{click:function(e){ exportResults(e.currentTarget); }}}),
+        el("span", {class:"hint", text:"Votes, ballots, Coreen scores, every answer and Flappy Geoff. Also a handy backup."})]),
       el("div", {class:"row"}, [
         el("button", {class: open ? "btn ghost" : "btn", type:"button", on:{click:function(){
           var cfg = clone(state.config || {});
@@ -2826,7 +2829,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     }).catch(function(){ toast("Couldn't clear the ballots. Check you're signed in as host and try again."); });
   }
   function countVotes(quiet){
-    state.db.collection("votes").get().then(function(qs){
+    return state.db.collection("votes").get().then(function(qs){
       var byCat = {}, keys = {}, catById = {};
       function norm(s){ return normName(s); }
       cats().forEach(function(c){
@@ -2865,6 +2868,112 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
       var results = {at: Date.now(), ballots: qs.docs.length, byCat: byCat};
       return state.db.doc(RESULTS_PATH).set(results).then(function(){ state.results = results; if (quiet !== true) toast("Counted " + results.ballots + " ballots."); forceHost(); renderWinners(); });
     }).catch(function(){ toast("Couldn't count the votes. Try again."); });
+  }
+
+  /* ---------- Export everything to Excel ---------- */
+  // Tiny built-in .xlsx writer (no outside library needed)
+  var CRC_T = (function(){ var t = [], c, n, k; for (n = 0; n < 256; n++){ c = n; for (k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(b){ var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  function zipStore(files){
+    var enc = new TextEncoder(), parts = [], central = [], off = 0;
+    function u16(v){ return [v & 255, (v >>> 8) & 255]; } function u32(v){ return [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255]; }
+    files.forEach(function(f){
+      var name = enc.encode(f.name), data = enc.encode(f.data), crc = crc32(data);
+      var head = [].concat(u32(0x04034b50), u16(20), u16(0x0800), u16(0), u16(0), u16(0), u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0));
+      parts.push(new Uint8Array(head), name, data);
+      central.push([].concat(u32(0x02014b50), u16(20), u16(20), u16(0x0800), u16(0), u16(0), u16(0), u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(off)), name);
+      off += head.length + name.length + data.length;
+    });
+    var cdSize = 0, cdParts = [];
+    central.forEach(function(c, i){ var a = i % 2 ? c : new Uint8Array(c); cdParts.push(a); cdSize += a.length; });
+    var end = new Uint8Array([].concat(u32(0x06054b50), u16(0), u16(0), u16(files.length), u16(files.length), u32(cdSize), u32(off), u16(0)));
+    return new Blob(parts.concat(cdParts, [end]), {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+  }
+  function xmlEsc(v){ return String(v).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, ""); }
+  function colName(i){ var s = ""; i++; while (i > 0){ var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+  function makeXlsx(sheets){
+    var files = [], ws = sheets.map(function(sh, si){
+      var rows = sh.rows.length ? sh.rows : [{Note:"Nothing yet"}], cols = [];
+      rows.forEach(function(r){ Object.keys(r).forEach(function(k){ if (cols.indexOf(k) < 0) cols.push(k); }); });
+      var widths = cols.map(function(c){ return Math.min(60, Math.max(8, c.length + 2, rows.reduce(function(m, r){ return Math.max(m, String(r[c] == null ? "" : r[c]).length + 2); }, 0))); });
+      var x = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>' +
+        widths.map(function(w, i){ return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>'; }).join("") + '</cols><sheetData>';
+      function cell(ref, v, st){
+        if (v == null || v === "") return "";
+        if (typeof v === "number" && isFinite(v)) return '<c r="' + ref + '"' + (st ? ' s="' + st + '"' : "") + '><v>' + v + '</v></c>';
+        return '<c r="' + ref + '" t="inlineStr"' + (st ? ' s="' + st + '"' : "") + '><is><t xml:space="preserve">' + xmlEsc(v) + '</t></is></c>';
+      }
+      x += '<row r="1">' + cols.map(function(c, i){ return cell(colName(i) + "1", c, 1); }).join("") + '</row>';
+      rows.forEach(function(r, ri){ x += '<row r="' + (ri + 2) + '">' + cols.map(function(c, i){ return cell(colName(i) + (ri + 2), r[c]); }).join("") + '</row>'; });
+      x += '</sheetData><autoFilter ref="A1:' + colName(cols.length - 1) + (rows.length + 1) + '"/></worksheet>';
+      files.push({name:"xl/worksheets/sheet" + (si + 1) + ".xml", data:x});
+      return sh.name.replace(/[\\\/\?\*\[\]:]/g, "").slice(0, 31);
+    });
+    files.unshift(
+      {name:"[Content_Types].xml", data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+        ws.map(function(n, i){ return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join("") + '</Types>'},
+      {name:"_rels/.rels", data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+      {name:"xl/workbook.xml", data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' +
+        ws.map(function(n, i){ return '<sheet name="' + xmlEsc(n) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join("") + '</sheets>' +
+        '<definedNames>' + ws.map(function(n, i){ var sh = sheets[i], rows = sh.rows.length ? sh.rows : [{Note:1}], cols = []; rows.forEach(function(r){ Object.keys(r).forEach(function(k){ if (cols.indexOf(k) < 0) cols.push(k); }); });
+          return '<definedName name="_xlnm._FilterDatabase" localSheetId="' + i + '" hidden="1">\'' + xmlEsc(n).replace(/'/g, "''") + '\'!$A$1:$' + colName(cols.length - 1) + '$' + (rows.length + 1) + '</definedName>'; }).join("") + '</definedNames></workbook>'},
+      {name:"xl/_rels/workbook.xml.rels", data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        ws.map(function(n, i){ return '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join("") +
+        '<Relationship Id="rId' + (ws.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'},
+      {name:"xl/styles.xml", data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFC9A24A"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'}
+    );
+    return zipStore(files);
+  }
+  function exportResults(btn){
+    var label = btn.textContent; btn.disabled = true; btn.textContent = "Gathering everything\u2026";
+    var when = function(t){ return t ? new Date(t).toLocaleString() : ""; };
+    Promise.all([countVotes(true), scoreQuiz(true)]).then(function(){
+      return Promise.all([state.db.collection("votes").get(), state.db.collection("flappy").get().catch(function(){ return {docs:[]}; })]);
+    }).then(function(two){
+      var sheets = [], add = function(name, rows){ sheets.push({name: name, rows: rows}); };
+      var res = state.results || {byCat:{}}, list = cats(), qr = state.quizRes || {board:[], tally:[]};
+      // 1. Vote counts
+      var vc = [];
+      list.forEach(function(c){
+        var b = res.byCat[c.id] || {}, t = b.tally || {}, total = Object.keys(t).reduce(function(s, k){ return s + t[k]; }, 0);
+        Object.keys(t).sort(function(a, z){ return t[z] - t[a]; }).forEach(function(n, i){
+          vc.push({Award: c.name, Rank: i + 1, Choice: n, Votes: t[n], "Share of votes": total ? Math.round(1000 * t[n] / total) / 10 + "%" : "", Winner: (b.winners || []).indexOf(n) >= 0 ? "Yes" : ""});
+        });
+        Object.keys(b.unmatched || {}).forEach(function(n){ vc.push({Award: c.name, Rank: "", Choice: n + " (not on team list, not counted)", Votes: b.unmatched[n], "Share of votes": "", Winner: ""}); });
+      });
+      add("Vote counts", vc);
+      // 2. Ballots
+      add("Ballots", two[0].docs.map(function(d){
+        var x = d.data() || {}, row = {Voter: x.voter || "", Saved: when(x.at)};
+        list.forEach(function(c){ row[c.name] = (x.choices || {})[c.id] || ""; });
+        return row;
+      }).sort(function(a, b){ return a.Voter.localeCompare(b.Voter); }));
+      // 3. Coreen leaderboard
+      add("Coreen leaderboard", qr.board.map(function(r, i){
+        return {Rank: i + 1, Name: r.name, "Round 1": r.rounds[0], "Round 2": r.rounds[1], "Round 3": r.rounds[2], Total: r.total, Coreens: r.coreens || 0, "Wrong or timed out": r.wrong || 0, "Left the tab": r.away || 0};
+      }));
+      // 4. Answer counts, most said first
+      add("Coreen answer counts", (qr.tally || []).slice().sort(function(a, b){ return a.r - b.r || a.q - b.q || b.n - a.n; }).map(function(t){
+        return {Round: t.r, "Q#": t.q, Question: t.question, Answer: t.answer, "People who said it": t.n, "Players in round": t.N, "Points each": t.pts};
+      }));
+      // 5. Every answer
+      var every = [];
+      qr.board.forEach(function(r){ [1, 2, 3].forEach(function(rd){ ((r.det || {})[rd] || []).forEach(function(d, qi){
+        every.push({Round: rd, "Q#": qi + 1, Question: QUIZ_ROUNDS[rd - 1][qi].q, Player: r.name, Answer: d.t != null ? d.t : (d.q ? "Queried: " + d.q : (d.tries && d.tries.length ? "Wrong: " + d.tries.join(", ") : "No answer")),
+          Points: d.p, "Others who said it": d.t != null ? d.n - 1 : "", Allowed: d.rev ? "On review" : ""});
+      }); }); });
+      every.sort(function(a, b){ return a.Round - b.Round || a["Q#"] - b["Q#"] || a.Player.localeCompare(b.Player); });
+      add("Coreen every answer", every);
+      // 6. Flappy
+      var fb = {}; two[1].docs.forEach(function(d){ var x = d.data() || {}; if (!x.name) return; var k = normName(x.name); if (!fb[k] || x.score > fb[k].Score) fb[k] = {Name: x.name, Score: x.score}; });
+      add("Flappy Geoff", Object.keys(fb).map(function(k){ return fb[k]; }).sort(function(a, b){ return b.Score - a.Score; }));
+      var d = new Date(), stamp = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") + " " + String(d.getHours()).padStart(2, "0") + String(d.getMinutes()).padStart(2, "0");
+      var url = URL.createObjectURL(makeXlsx(sheets)), a = document.createElement("a");
+      a.href = url; a.download = "Geoffies results " + stamp + ".xlsx"; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 5000);
+      toast("Downloaded.");
+    }).catch(function(){ toast("Couldn't build the download. Check your connection and try again."); })
+      .then(function(){ btn.disabled = false; btn.textContent = label; });
   }
 
   /* ---------- Boot ---------- */
