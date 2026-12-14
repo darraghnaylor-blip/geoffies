@@ -1572,7 +1572,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
     {"q": "Name an Irish phone or broadband provider.", "a": [["eir"], ["Vodafone"], ["Three"], ["Virgin Media", "Virgin"], ["Sky", "Sky Ireland"], ["Tesco Mobile"], ["48"], ["GoMo"], ["An Post Mobile"], ["Clear Mobile"], ["Lyca"], ["Digiweb"], ["Pure Telecom"], ["Imagine"], ["Meteor"]]},
     {"q": "Name a Creative Director at Core.", "a": [["Helena Jones", "Helena", "Jones"], ["Austin Richards", "Austin", "Richards"], ["Mark Tuthill", "Mark", "Tuthill"], ["Laura Rice", "Laura", "Rice"], ["Aoife McCleary", "Aoife", "McCleary"], ["Conor McDevitt", "Conor", "McDevitt"]]},
     {"q": "Name an Irish newspaper or news site.", "a": [["The Irish Times", "Irish Times"], ["Irish Independent", "Independent", "The Independent", "Indo"], ["Irish Examiner", "Examiner"], ["Sunday World"], ["Sunday Independent"], ["Business Post", "Sunday Business Post"], ["The Journal", "TheJournal.ie", "The Journal.ie", "Journal"], ["Irish Daily Star"], ["Herald", "Evening Herald"], ["Irish Mirror"], ["Irish Sun"], ["Her.ie", "Her"], ["Joe.ie", "Joe"], ["Evoke"], ["Irish Daily Mail"]]},
-    {"q": "Name someone at Core who shares a first name with a colleague.", "a": [["Ciaran Moran", "Moran"], ["Ciaran O Suilleabhain", "Suilleabhain"], ["Darragh Naylor", "Naylor"], ["Darragh Thompson", "Thompson"], ["Hannah Finnegan", "Finnegan"], ["Hannah Hewetson", "Hewetson"], ["Dave Griffin", "David Griffin", "Griffin"], ["David Barry", "Dave Barry", "Barry"], ["Eoghan Reidy", "Reidy"], ["Eoghan O'Meara", "Eoghan O Meara", "O'Meara", "OMeara"]]},
+    {"q": "Name someone at Core who shares a first name with a colleague.", "a": [["Ciaran", "Ciarán", "Ciaran Moran", "Moran", "Ciaran O Suilleabhain", "Ciaran O'Suilleabhain", "Suilleabhain"], ["Darragh", "Darragh Naylor", "Naylor", "Darragh Thompson", "Thompson", "Darragh Julian"], ["Hannah", "Hannah Finnegan", "Finnegan", "Hannah Hewetson", "Hewetson"], ["Dave", "David", "Dave Griffin", "David Griffin", "Griffin", "David Barry", "Dave Barry", "Barry"], ["Eoghan", "Eoin", "Eoghan Reidy", "Reidy", "Eoghan O'Meara", "Eoghan O Meara", "O'Meara", "OMeara"]]},
     {"q": "Name a famous Irish advertising agency.", "a": [["Rothco", "Rothco Accenture"], ["Boys and Girls", "Boys + Girls", "Boys & Girls"], ["Publicis Dublin"], ["Ogilvy Dublin"], ["Core", "OneCore", "One Core"], ["In the Company of Huskies", "Huskies", "ITCOH"], ["Folk Wunderman Thompson", "Folk", "Wunderman Thompson"], ["TBWA Dublin"], ["Chemistry"], ["BBH Dublin"], ["Target McConnells", "Target", "McConnells"], ["DDFH&B", "DDFHB"], ["Javelin"], ["Havas Dublin"], ["Cawley Nea"]]},
     {"q": "Name an Irish festival brands love to sponsor.", "a": [["Electric Picnic", "EP"], ["St Patrick's Festival", "Paddy's Day", "St Patricks Day", "Patrick's Day Parade"], ["Longitude"], ["All Together Now"], ["Body & Soul", "Body and Soul"], ["Galway Arts Festival", "Galway Arts"], ["Cork Jazz Festival", "Jazz Festival", "Guinness Jazz Festival"], ["Rose of Tralee", "Rose of Tralee festival"], ["Ploughing Championships", "The Ploughing", "Ploughing"], ["Bloom"], ["Taste of Dublin"], ["Dublin Fringe", "Fringe", "Dublin Fringe Festival"], ["Forbidden Fruit"], ["Kilkenny Cat Laughs", "Cat Laughs"], ["Indiependence"]]}
     ],
@@ -2118,7 +2118,12 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
         var keyed = rp.map(function(pl){
           return Qs.map(function(Q, qi){
             var a = (pl.answers || [])[qi], key = r + "-" + qi; if (!a) return null;
-            if (a.canon) return a.canon;
+            if (a.canon){   // re-match if the answer bank has changed since they played
+              if (Q.a.some(function(x){ return x[0] === a.canon; })) return a.canon;
+              var rm = quizMatch(r, qi, a.raw || a.canon) || quizMatch(r, qi, a.canon);
+              if (rm) return rm;
+              return a.canon;
+            }
             var ap = (apMap[pl._id] || {})[qi], hit = null;
             if (ap != null){
               verdicts[pl._id] = verdicts[pl._id] || {};
@@ -2293,7 +2298,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
 
     box.appendChild(el("h1", {text:"Host controls"}));
     box.appendChild(el("div", {class:"row", style:"justify-content:space-between;margin-bottom:1.5rem"}, [
-      el("span", {class:"hint", style:"margin:0", text:"Only you can see this page. Version: Mon 14 Dec, 11:25am."}),
+      el("span", {class:"hint", style:"margin:0", text:"Only you can see this page. Version: Mon 14 Dec, 11:50am."}),
       el("button", {class:"btn ghost small", type:"button", on:{click:lockHost}, text:"Sign out"})
     ]));
 
