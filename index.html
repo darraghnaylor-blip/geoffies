@@ -1940,32 +1940,38 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
         el("div", {class:"rtrack"}, [bar]), pts]);
       if (L.i === 0) runner.appendChild(el("i", {class:"rcrown", text:"\ud83d\udc51"}));
       bar.style.width = animate ? "0%" : pct + "%";
-      runs.push({bar:bar, pts:pts, pct:pct, total:r.total, delay: 250 + Math.random() * 350});
+      state.raceDelay = state.raceDelay || {}; var dk = key + "|" + r.name;
+      if (state.raceDelay[dk] == null) state.raceDelay[dk] = 250 + Math.random() * 350;
+      runs.push({bar:bar, pts:pts, pct:pct, total:r.total, delay: state.raceDelay[dk]});
       wrap.appendChild(lane);
     });
     if (animate){
-      state.raceSeen = state.raceSeen || {}; state.raceSeen[key] = true;
-      try { sessionStorage.setItem(key, "1"); } catch(e){}
-      var DUR = 3200;
-      setTimeout(function(){
-        var t0 = performance.now();
-        (function tick(now){
-          var done = true;
-          runs.forEach(function(R){
-            var k = Math.max(0, Math.min(1, (now - t0 - R.delay) / DUR));
-            if (k < 1) done = false;
-            var wob = k < 1 ? Math.sin(k * 18 + R.delay) * 2.2 * (1 - k) : 0;   // jostling for position
-            var e = 1 - Math.pow(1 - k, 3);
-            R.bar.style.width = Math.max(0, R.pct * e + wob) + "%";
-            R.pts.textContent = String(Math.round(R.total * e));
-          });
-          if (!done && wrap.isConnected) requestAnimationFrame(tick);
-          else { wrap.classList.add("done"); if (wrap.isConnected) confetti(90); }
-        })(t0);
-      }, 400);
+      // the start time is kept, so a page refresh mid-race carries on instead of skipping to the end
+      state.raceT0 = state.raceT0 || {};
+      if (!state.raceT0[key]) state.raceT0[key] = performance.now() + 400;
+      var t0 = state.raceT0[key], DUR = 3200;
+      function tick(now){
+        if (!wrap.isConnected) return;
+        var done = true;
+        runs.forEach(function(R){
+          var k = Math.max(0, Math.min(1, (now - t0 - R.delay) / DUR));
+          if (k < 1) done = false;
+          var wob = k > 0 && k < 1 ? Math.sin(k * 18 + R.delay) * 2.2 * (1 - k) : 0;   // jostling for position
+          var e = 1 - Math.pow(1 - k, 3);
+          R.bar.style.width = Math.max(0, R.pct * e + wob) + "%";
+          R.pts.textContent = String(Math.round(R.total * e));
+        });
+        if (!done) requestAnimationFrame(tick);
+        else {
+          wrap.classList.add("done");
+          state.raceSeen = state.raceSeen || {}; if (!state.raceSeen[key]){ state.raceSeen[key] = true; confetti(90); }
+          try { sessionStorage.setItem(key, "1"); } catch(e){}
+        }
+      }
+      requestAnimationFrame(tick);
     }
     var replay = el("button", {class:"cz-link", type:"button", text:"\u21bb Replay the race", on:{click:function(){
-      if (state.raceSeen) delete state.raceSeen[key]; try { sessionStorage.removeItem(key); } catch(e){}
+      if (state.raceSeen) delete state.raceSeen[key]; if (state.raceT0) delete state.raceT0[key]; try { sessionStorage.removeItem(key); } catch(e){}
       var nw = coreenRace(rel, mine); box.replaceWith(nw);
     }}});
     var box = el("div", {class:"cz-race-box"}, [el("p", {class:"cz-race-title", text: (rel.through === 1 ? "The race after day one" : "The race after day two") + " \ud83c\udfc1"}), wrap, replay]);
@@ -2340,7 +2346,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
 
     box.appendChild(el("h1", {text:"Host controls"}));
     box.appendChild(el("div", {class:"row", style:"justify-content:space-between;margin-bottom:1.5rem"}, [
-      el("span", {class:"hint", style:"margin:0", text:"Only you can see this page. Version: Tue 15 Dec, 12:15am."}),
+      el("span", {class:"hint", style:"margin:0", text:"Only you can see this page. Version: Tue 15 Dec, 12:20am."}),
       el("button", {class:"btn ghost small", type:"button", on:{click:lockHost}, text:"Sign out"})
     ]));
 
