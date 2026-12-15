@@ -1667,6 +1667,13 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
         stamp ? el("em", {class:"cz-stamp", text:stamp}) : null]));
     });
     wrap.appendChild(track);
+    var relTop = state.config && state.config.quizRelease;
+    if (relTop && relTop.board && relTop.board.length && !(state.config && state.config.quizBoard)){
+      var raceCard = el("div", {class:"cz-card cz-release"}, [el("h2", {text: relTop.through === 1 ? "Round 1 results are in!" : "The race after two rounds"})]);
+      raceCard.appendChild(coreenRace(relTop, myReleaseRow()));
+      raceCard.appendChild(el("p", {class:"hint", style:"margin:.2rem 0 0;text-align:center", text:"Scroll down for the full leaderboard \u2193"}));
+      wrap.appendChild(raceCard);
+    }
     for (var lr = 1; lr <= rnd; lr++) if (mine[lr] && !mine[lr].done && !qp) lockUnfinished(lr);
     if (rnd && !mine[rnd]) wrap.appendChild(introPanel(rnd));
     for (var er = 1; er < rnd; er++) if (!mine[er]) wrap.appendChild(introPanel(er, true));
@@ -1884,9 +1891,8 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
   function ordinal(n){ var s = ["th","st","nd","rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
   function renderRelease(box){
     var rel = state.config && state.config.quizRelease; if (!rel || !rel.board || !rel.board.length) return;
-    var mine = myReleaseRow(), n = rel.board.length, title = rel.through === 1 ? "Round 1 results are in!" : "Leaderboard after two rounds";
+    var mine = myReleaseRow(), n = rel.board.length, title = rel.through === 1 ? "Full leaderboard after Round 1" : "Full leaderboard after two rounds";
     var card = el("div", {class:"cz-card cz-release"}, [el("h2", {text:title})]);
-    card.appendChild(coreenRace(rel, mine));
     if (mine){
       card.appendChild(el("div", {class:"cz-you"}, [
         el("b", {text: ordinal(mine.rank)}), el("span", {text:"of " + n + " \u00b7 " + mine.row.total + " points so far" + (mine.rank === 1 ? ". You're top of the table!" : "")})]));
@@ -2334,7 +2340,7 @@ let initializeApp, getFirestore, fsDoc, fsCol, getDoc, getDocs, setDoc, deleteDo
 
     box.appendChild(el("h1", {text:"Host controls"}));
     box.appendChild(el("div", {class:"row", style:"justify-content:space-between;margin-bottom:1.5rem"}, [
-      el("span", {class:"hint", style:"margin:0", text:"Only you can see this page. Version: Tue 15 Dec, 12:10am."}),
+      el("span", {class:"hint", style:"margin:0", text:"Only you can see this page. Version: Tue 15 Dec, 12:15am."}),
       el("button", {class:"btn ghost small", type:"button", on:{click:lockHost}, text:"Sign out"})
     ]));
 
